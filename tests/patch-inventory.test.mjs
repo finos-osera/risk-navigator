@@ -81,3 +81,40 @@ test('compact inventory includes non-vulnerable observations and respects projec
   assert.equal(marketplace(rows,{...dataset,consumer_projects:[]})[0].estateMatches.length,0);
   assert.equal(inventory({...dataset,inventory_scope:{transitiveOnly:true}},[feed])[0].adopted.length,0);
 });
+
+test('compact inventory keeps qualified and subpath artifacts distinct from default artifact during adoption matching', () => {
+  const baseTarget = 'pkg:maven/org.example/demo@1.0';
+  const sourcesArtifact = 'pkg:maven/org.example/demo@1.0?classifier=sources';
+  const subpathArtifact = 'pkg:maven/org.example/demo@1.0#sub/module';
+  const dataset = {
+    libraries: [],
+    consumer_projects: [{ id: 'app' }],
+    dependency_inventory: {
+      schema_version: 1,
+      libraries: [sourcesArtifact, baseTarget, subpathArtifact],
+      projects: ['app'],
+      edge_columns: ['project', 'library', 'direct', 'qualifier', 'parent'],
+      edges: [
+        [0, 0, 1, 'runtime', null],
+        [0, 1, 1, 'runtime', null],
+        [0, 2, 1, 'runtime', null],
+      ],
+    },
+  };
+  const feed = normalizeFeed({
+    schema_version: 1,
+    id: 'compact-qual',
+    provider: 'Member',
+    generated_at: '2026-11-28',
+    patches: [{ id: 'fix', target: baseTarget, source_versions: [], advisories: ['CVE-2026-99999'], state: 'released' }],
+  });
+  const rows = inventory(dataset, [feed]);
+  assert.equal(rows[0].adopted.length, 1);
+  assert.equal(rows[0].adopted[0].identity, baseTarget);
+  const catalog = marketplace(rows, dataset);
+  assert.equal(catalog[0].exactUse, true);
+  assert.deepEqual(
+    catalog[0].estateMatches.map(m => m.identity).sort(),
+    [baseTarget, subpathArtifact, sourcesArtifact].sort()
+  );
+});

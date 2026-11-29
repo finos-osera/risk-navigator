@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   canonicalLibraryId,
   canonicalPackageId,
@@ -15,7 +17,7 @@ import {
   sameArtifactPurl,
   samePackagePurl
 } from '../tool/purl-identity.mjs';
-import { analyze, estateRows, inventoryLibraries, libraryPurl, purl, sameArtifact } from '../tool/patches/catalog.mjs';
+import { analyze, estateRows, inventoryLibraries, libraryPurl, normalizeFeed, purl, sameArtifact } from '../tool/patches/catalog.mjs';
 
 test('PURL parser and formatter round-trip Maven, scoped npm, PyPI, and RPM identities', () => {
   const maven = makeLibraryId('maven', 'org.springframework', 'spring-web', '5.3.39');
@@ -116,4 +118,144 @@ test('Rejects non-package project/scope identities and unresolved version ranges
     samePackagePurl('pkg:npm/%40scope/pkg@1.0.0', 'pkg:npm/%40scope/pkg@2.0.0'),
     true
   );
+});
+
+test('Compact inventory expansion preserves distinct qualifiers and subpaths without conflating artifacts', () => {
+  const defaultPurl = 'pkg:maven/org.example/demo@1.0';
+  const sourcesPurl = 'pkg:maven/org.example/demo@1.0?classifier=sources';
+  const subpathPurl = 'pkg:maven/org.example/demo@1.0#META-INF/module';
+  const unsortedQualA = 'pkg:maven/org.example/demo@1.0?type=jar&classifier=tests';
+  const unsortedQualB = 'pkg:maven/org.example/demo@1.0?classifier=tests&type=jar';
+
+  const dataset = {
+    consumer_projects: [{ id: 'github|finos|demo-app' }],
+    libraries: [],
+    dependency_inventory: {
+      schema_version: 1,
+      libraries: [defaultPurl, sourcesPurl, subpathPurl, unsortedQualA, unsortedQualB],
+      projects: ['github|finos|demo-app'],
+      edge_columns: ['project', 'library', 'direct', 'qualifier', 'parent'],
+      edges: [
+        [0, 0, 1, 'runtime', null],
+        [0, 1, 1, 'runtime', null],
+        [0, 2, 0, 'runtime', 0],
+        [0, 3, 1, 'test', null],
+        [0, 4, 0, 'test', 0],
+      ],
+    },
+  };
+
+  const expanded = inventoryLibraries(dataset);
+  assert.deepEqual(
+    expanded.map(lib => lib.id).sort(),
+    [
+      defaultPurl,
+      subpathPurl,
+      sourcesPurl,
+      unsortedQualB,
+    ].sort()
+  );
+  assert.deepEqual(
+    expanded.map(lib => lib.purl).sort(),
+    [
+      defaultPurl,
+      subpathPurl,
+      sourcesPurl,
+      unsortedQualB,
+    ].sort()
+  );
+
+  const rows = estateRows(dataset);
+  assert.deepEqual(
+    rows.map(row => row.identity).sort(),
+    [
+      defaultPurl,
+      subpathPurl,
+      sourcesPurl,
+      unsortedQualB,
+    ].sort()
+  );
+
+  const feed = normalizeFeed({
+    schema_version: 1,
+    id: 'qual-test',
+    provider: 'OSERA',
+    generated_at: '2026-11-28T00:00:00Z',
+    patches: [
+      {
+        id: 'fix-default',
+        target: defaultPurl,
+        source_versions: ['0.9'],
+        advisories: ['CVE-2026-0001'],
+        state: 'released',
+      },
+    ],
+  });
+  const result = analyze(dataset, [feed]);
+  const byIdentity = Object.fromEntries(result.rows.map(row => [row.identity, row]));
+  assert.equal(byIdentity[defaultPurl].status, 'observed');
+  assert.equal(byIdentity[defaultPurl].adopted.length, 1);
+  assert.equal(byIdentity[sourcesPurl].adopted.length, 0);
+  assert.equal(byIdentity[subpathPurl].adopted.length, 0);
+  assert.equal(byIdentity[unsortedQualB].adopted.length, 0);
+});
+
+test('Website asset copy publishes purl-identity.mjs under /tool and /tools and Vite aliases /tools/purl-identity.mjs', async () => {
+  const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const copyScript = path.join(rootDir, 'website/scripts/copy-tool-assets.mjs');
+  execFileSync(process.execPath, [copyScript], { cwd: rootDir, stdio: 'pipe' });
+
+  const sourceBytes = fs.readFileSync(path.join(rootDir, 'tool/purl-identity.mjs'), 'utf8');
+  for (const prefix of ['tool', 'tools']) {
+    const publishedIdentity = path.join(rootDir, 'website/static', prefix, 'purl-identity.mjs');
+    assert.equal(fs.existsSync(publishedIdentity), true, `Expected ${publishedIdentity} to exist`);
+    assert.equal(fs.readFileSync(publishedIdentity, 'utf8'), sourceBytes);
+
+    const patchesDir = path.join(rootDir, 'website/static', prefix, 'patches');
+    const patchModules = fs.readdirSync(patchesDir).filter(name => name.endsWith('.mjs'));
+    assert.ok(patchModules.length > 0);
+    for (const fileName of patchModules) {
+      const modPath = path.join(patchesDir, fileName);
+      const code = fs.readFileSync(modPath, 'utf8');
+      for (const match of code.matchAll(/\b(?:import|export)\b[^'"]*?\bfrom\s+['"](\.[^'"]+)['"]/g)) {
+        const resolved = path.resolve(path.dirname(modPath), match[1]);
+        assert.equal(
+          fs.existsSync(resolved),
+          true,
+          `Unresolved published import ${match[1]} in ${path.relative(rootDir, modPath)}`
+        );
+      }
+    }
+
+    const publishedCatalog = await import(`${pathToFileURL(path.join(patchesDir, 'catalog.mjs')).href}?t=${Date.now()}-${prefix}`);
+    assert.equal(
+      publishedCatalog.purl('pkg:maven/org.example/demo@1.0?classifier=sources').exact,
+      'pkg:maven/org.example/demo@1.0?classifier=sources'
+    );
+  }
+
+  const viteSource = fs.readFileSync(path.join(rootDir, 'vite.config.js'), 'utf8');
+  const runnable = viteSource
+    .replace(/^import\s+\{[^}]*defineConfig[^}]*\}\s+from\s+["']vite["'];?\s*/m, '')
+    .replace(/export\s+default\s+/, 'return ');
+  const viteConfig = new Function('defineConfig', runnable)(cfg => cfg);
+  const aliasPlugin = (viteConfig.plugins || []).find(plugin => plugin?.name === 'risk-navigator-tool-aliases');
+  assert.ok(aliasPlugin && typeof aliasPlugin.configureServer === 'function');
+  let middleware = null;
+  aliasPlugin.configureServer({
+    middlewares: {
+      use(fn) {
+        middleware = fn;
+      },
+    },
+  });
+  assert.ok(typeof middleware === 'function');
+
+  const reqPlain = { url: '/tools/purl-identity.mjs' };
+  middleware(reqPlain, {}, () => {});
+  assert.equal(reqPlain.url, '/tool/purl-identity.mjs');
+
+  const reqQuery = { url: '/tools/purl-identity.mjs?v=1' };
+  middleware(reqQuery, {}, () => {});
+  assert.equal(reqQuery.url, '/tool/purl-identity.mjs?v=1');
 });

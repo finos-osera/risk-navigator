@@ -1,5 +1,5 @@
 // Pure catalog and estate matching functions shared by the coverage view and request cart.
-import { formatPurl, parseLibraryId, parsePurlSpec, sameArtifactPurl } from '../purl-identity.mjs';
+import { formatPurl, parsePurlSpec, sameArtifactPurl } from '../purl-identity.mjs';
 
 export const unique = values => [...new Set(values.filter(Boolean))].sort();
 const strings = value => Array.isArray(value) && value.every(x => typeof x === 'string' && x.trim());
@@ -103,8 +103,8 @@ export function aliasResolver(patches) {
   return id => root(String(id));
 }
 const artifactKey = target => {
-  const parsed=purl(target);
-  return parsed ? JSON.stringify([parsed.key,parsed.version,target.split('?')[1] || target.split('#')[1] || '']) : target;
+  const parsed = purl(target);
+  return parsed ? parsed.exact : target;
 };
 export function coverageIndex(patches) {
   const canonical = aliasResolver(patches), packages = new Map();
@@ -143,11 +143,19 @@ export function coverage(identity, advisoryIds, patches, prepared = coverageInde
 }
 // Expand #48's compact inventory without requiring that PR or mutating findings.
 export function inventoryLibraries(dataset) {
-  const libraries = new Map((dataset.libraries || []).map(lib => [lib.id || libraryPurl(lib), {...lib,
+  const entries = (dataset.libraries || []).map(lib => ({
+    ...lib,
     consumer_project_ids: [...(lib.consumer_project_ids || [])],
-    direct_consumer_project_ids: [...(lib.direct_consumer_project_ids || [])]}]));
+    direct_consumer_project_ids: [...(lib.direct_consumer_project_ids || [])],
+  }));
+  const byId = new Map();
+  for (const lib of entries) {
+    if (lib.id) byId.set(lib.id, lib);
+    const canon = libraryPurl(lib);
+    if (canon && !byId.has(canon)) byId.set(canon, lib);
+  }
   const inventory = dataset.dependency_inventory;
-  if (inventory?.schema_version !== 1) return [...libraries.values()];
+  if (inventory?.schema_version !== 1) return entries;
   const columns = inventory.edge_columns || [];
   const allowed = new Set((dataset.consumer_projects || []).map(p => p.id));
   for (const edge of inventory.edges || []) {
@@ -156,19 +164,39 @@ export function inventoryLibraries(dataset) {
     if (!id || !allowed.has(project)) continue;
     const direct = !!edge[columns.indexOf('direct')];
     if (dataset.inventory_scope?.directOnly && !direct || dataset.inventory_scope?.transitiveOnly && direct) continue;
-    if (!libraries.has(id)) {
-      const { namespace, meta, proj, release } = parseLibraryId(id);
+    const parsed = parsePurlSpec(id, { requireVersion: true, allowLegacyPipe: true });
+    const canonicalId = parsed.valid ? parsed.canonical_purl : '';
+    let lib = byId.get(id) || (canonicalId ? byId.get(canonicalId) : undefined);
+    if (!lib) {
+      const namespace = parsed.valid ? parsed.type : '';
+      const meta = parsed.valid ? parsed.namespace : '';
+      const proj = parsed.valid ? parsed.name : '';
+      const release = parsed.valid ? parsed.version : '';
       if (!namespace || !proj || !release || /[${}]/.test(release) || release === 'unspecified') continue;
-      const canonicalId = formatPurl({ type: namespace, namespace: meta, name: proj, version: release }) || id;
-      libraries.set(id, {id: canonicalId, purl: canonicalId, namespace, meta, proj, release, cves: [], inventory_only: true,
-        consumer_project_ids: [], direct_consumer_project_ids: []});
+      lib = {
+        id: canonicalId,
+        purl: canonicalId,
+        namespace,
+        meta,
+        proj,
+        release,
+        cves: [],
+        inventory_only: true,
+        consumer_project_ids: [],
+        direct_consumer_project_ids: [],
+      };
+      entries.push(lib);
+      byId.set(id, lib);
+      byId.set(canonicalId, lib);
     }
-    const lib = libraries.get(id);
     lib.consumer_project_ids.push(project);
     if (direct) lib.direct_consumer_project_ids.push(project);
   }
-  return [...libraries.values()].map(lib => ({...lib,
-    consumer_project_ids: unique(lib.consumer_project_ids), direct_consumer_project_ids: unique(lib.direct_consumer_project_ids)}));
+  return entries.map(lib => ({
+    ...lib,
+    consumer_project_ids: unique(lib.consumer_project_ids),
+    direct_consumer_project_ids: unique(lib.direct_consumer_project_ids),
+  }));
 }
 export function estateRows(dataset) {
   // One component instance is a project + exact package identity, not an edge/path count.

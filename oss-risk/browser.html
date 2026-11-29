@@ -2360,7 +2360,7 @@ function parseRecordPurl(value) {
     const proj = parts[parts.length - 1];
     const meta = parts.slice(0, -1).join("/");
     const pkg = ecosystem === "maven" && meta ? `${meta}:${proj}` : (meta ? `${meta}/${proj}` : proj);
-    const packagePurl = `pkg:${ecosystem}/${[meta, proj].filter(Boolean).map(encodeURIComponent).join("/")}`;
+    const packagePurl = `pkg:${ecosystem}/${[...meta.split("/"), proj].filter(Boolean).map(encodeURIComponent).join("/")}`;
     return {
       ecosystem,
       namespace: ecosystem,

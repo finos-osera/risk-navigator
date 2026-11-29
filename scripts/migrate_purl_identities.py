@@ -11,8 +11,6 @@ from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
 from purl_identity import (
-    canonical_library_id,
-     canonical_package_id,
     make_library_id,
     make_package_id,
     parse_library_id,
@@ -90,6 +88,65 @@ def _migrate_readiness_eval(eval_obj: Dict[str, Any]) -> Dict[str, Any]:
     return out
 
 
+def _raw_purl_suffix(raw_id: Any) -> Tuple[Tuple[Tuple[str, str], ...], str]:
+    raw = str(raw_id or "").strip()
+    if raw.startswith("pkg:"):
+        parsed = parse_purl_spec(raw, require_version=True)
+        if parsed.valid:
+            return (tuple(sorted(parsed.qualifiers.items())), parsed.subpath)
+    return ((), "")
+
+
+def _choose_existing_purl(old_id: str, old_purl: str) -> Any:
+    parsed_id = parse_purl_spec(old_id, require_version=True) if old_id.startswith("pkg:") else None
+    parsed_purl = parse_purl_spec(old_purl, require_version=True) if old_purl.startswith("pkg:") else None
+    valid_id = parsed_id if (parsed_id and parsed_id.valid) else None
+    valid_purl = parsed_purl if (parsed_purl and parsed_purl.valid) else None
+    if valid_id and valid_purl:
+        id_has_extra = bool(valid_id.qualifiers or valid_id.subpath)
+        purl_has_extra = bool(valid_purl.qualifiers or valid_purl.subpath)
+        if purl_has_extra and not id_has_extra:
+            return valid_purl
+        return valid_id
+    return valid_id or valid_purl
+
+
+def _library_record_suffix(lib: Dict[str, Any]) -> Tuple[Tuple[Tuple[str, str], ...], str]:
+    chosen = _choose_existing_purl(str(lib.get("id") or "").strip(), str(lib.get("purl") or "").strip())
+    if chosen is not None:
+        return (tuple(sorted(chosen.qualifiers.items())), chosen.subpath)
+    return ((), "")
+
+
+def _migrate_library_record(lib: Dict[str, Any]) -> Tuple[str, str]:
+    """Canonicalize a library record's full versioned PURL and package PURL.
+
+    Prefer canonicalizing an existing valid full PURL (preserving qualifiers and subpaths)
+    before falling back to legacy ID migration or 4-field coordinate reconstruction.
+    """
+    old_id = str(lib.get("id") or "").strip()
+    old_purl = str(lib.get("purl") or "").strip()
+    ns = str(lib.get("namespace") or "").strip().lower()
+    meta = str(lib.get("meta") or "").strip()
+    proj = str(lib.get("proj") or "").strip()
+    release = str(lib.get("release") or "").strip()
+
+    chosen = _choose_existing_purl(old_id, old_purl)
+    if chosen is not None:
+        return chosen.canonical_purl, chosen.package_purl
+
+    if ns and proj and release:
+        return make_library_id(ns, meta, proj, release), make_package_id(ns, meta, proj)
+
+    if old_id:
+        migrated = migrate_versioned_id(old_id)
+        parsed = parse_purl_spec(migrated, require_version=True)
+        pkg_purl = parsed.package_purl if parsed.valid else ""
+        return migrated, pkg_purl
+
+    raise ValueError(f"Cannot migrate library record without valid identity: {lib!r}")
+
+
 def dataset_golden_summary(payload: Dict[str, Any]) -> Dict[str, Any]:
     libraries = payload.get("libraries") or []
     projects = payload.get("consumer_projects") or []
@@ -100,10 +157,16 @@ def dataset_golden_summary(payload: Dict[str, Any]) -> Dict[str, Any]:
         "project_count": len(projects),
         "project_ids": [p.get("id") for p in projects if isinstance(p, dict)],
         "library_count": len(libraries),
+        "library_artifact_suffixes": sorted(
+            _library_record_suffix(lib) for lib in libraries if isinstance(lib, dict)
+        ),
         "total_cve_refs": sum(len(lib.get("cves") or []) for lib in libraries if isinstance(lib, dict)),
         "amplifier_cluster_count": len(amplifiers),
         "version_chain_count": len(payload.get("version_chains") or {}),
         "inventory_library_count": len(inv.get("libraries") or []),
+        "inventory_artifact_suffixes": sorted(
+            _raw_purl_suffix(x) for x in (inv.get("libraries") or [])
+        ),
         "inventory_project_count": len(inv.get("projects") or []),
         "inventory_edge_count": len(inv.get("edges") or []),
     }
@@ -117,19 +180,18 @@ def migrate_dataset_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
     for lib in out.get("libraries", []) or []:
         if not isinstance(lib, dict):
             continue
-        old_id = str(lib.get("id") or "")
-        ns = str(lib.get("namespace") or "").strip().lower()
-        meta = str(lib.get("meta") or "").strip()
-        proj = str(lib.get("proj") or "").strip()
-        release = str(lib.get("release") or "").strip()
-        new_id = make_library_id(ns, meta, proj, release) if (ns and proj and release) else migrate_versioned_id(old_id)
+        old_id = str(lib.get("id") or "").strip()
+        old_purl = str(lib.get("purl") or "").strip()
+        new_id, new_pkg_purl = _migrate_library_record(lib)
         if old_id:
             id_map[old_id] = new_id
+        if old_purl and old_purl not in id_map:
+            id_map[old_purl] = new_id
         lib["id"] = new_id
         if "purl" in lib:
             lib["purl"] = new_id
         if "package_purl" in lib:
-            lib["package_purl"] = make_package_id(ns, meta, proj)
+            lib["package_purl"] = new_pkg_purl
         if lib.get("version_chain_ref"):
             lib["version_chain_ref"] = migrate_package_only_id(str(lib["version_chain_ref"]))
         if isinstance(lib.get("patch_readiness"), dict):
@@ -225,7 +287,16 @@ def migrate_csv_file(path: Path, write: bool = False) -> bool:
             meta = str(row.get("meta") or "").strip()
             proj = str(row.get("proj") or "").strip()
             rel = str(row.get("release") or "").strip()
-            new_val = make_library_id(ns, meta, proj, rel) if (ns and proj and rel) else migrate_versioned_id(val)
+            if val.startswith("pkg:"):
+                parsed_val = parse_purl_spec(val, require_version=True)
+                if parsed_val.valid:
+                    new_val = parsed_val.canonical_purl
+                else:
+                    new_val = make_library_id(ns, meta, proj, rel) if (ns and proj and rel) else migrate_versioned_id(val)
+            elif ns and proj and rel:
+                new_val = make_library_id(ns, meta, proj, rel)
+            else:
+                new_val = migrate_versioned_id(val) if val else ""
             if new_val != val and col in fieldnames:
                 row[col] = new_val
                 changed = True

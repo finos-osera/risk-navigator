@@ -18,6 +18,7 @@ from migrate_purl_identities import (
     DATASET_FILES,
     dataset_golden_summary,
     migrate_all,
+    migrate_csv_file,
     migrate_dataset_payload,
     migrate_package_only_id,
     migrate_versioned_id,
@@ -201,3 +202,129 @@ def test_migration_script_check_mode_reports_zero_pending_files() -> None:
     changed_csvs, changed_datasets = migrate_all(ROOT, write=False)
     assert changed_csvs == []
     assert changed_datasets == []
+
+
+def test_dataset_migration_preserves_qualified_and_subpath_purls_idempotently() -> None:
+    sources_purl = "pkg:maven/org.example/demo@1.0?classifier=sources"
+    subpath_purl = "pkg:npm/%40scope/demo@1.2.3?arch=x64&os=linux#dist/index.js"
+    unsorted_purl = "pkg:maven/org.example/demo@1.0?type=jar&classifier=tests#META-INF/sub"
+    canonical_unsorted = "pkg:maven/org.example/demo@1.0?classifier=tests&type=jar#META-INF/sub"
+
+    payload = {
+        "meta": {"counts": {"libraries": 3, "projects": 1}},
+        "consumer_projects": [
+            {
+                "id": "github|finos|demo-app",
+                "vulnerable_library_ids": [sources_purl, subpath_purl, unsorted_purl],
+            }
+        ],
+        "libraries": [
+            {
+                "id": sources_purl,
+                "purl": sources_purl,
+                "package_purl": "pkg:maven/org.example/demo",
+                "namespace": "maven",
+                "meta": "org.example",
+                "proj": "demo",
+                "release": "1.0",
+                "version_chain_ref": "pkg:maven/org.example/demo",
+                "cves": [{"cve_id": "CVE-2026-0001"}],
+            },
+            {
+                "id": subpath_purl,
+                "purl": subpath_purl,
+                "package_purl": "pkg:npm/%40scope/demo",
+                "namespace": "npm",
+                "meta": "@scope",
+                "proj": "demo",
+                "release": "1.2.3",
+                "version_chain_ref": "pkg:npm/%40scope/demo",
+                "cves": [],
+            },
+            {
+                "id": unsorted_purl,
+                "purl": unsorted_purl,
+                "package_purl": "pkg:maven/org.example/demo",
+                "namespace": "maven",
+                "meta": "org.example",
+                "proj": "demo",
+                "release": "1.0",
+                "version_chain_ref": "pkg:maven/org.example/demo",
+                "cves": [],
+            },
+        ],
+        "amplifier_clusters": [
+            {
+                "amplifier_id": "pkg:maven/org.example/demo",
+                "amplified_libraries": [sources_purl, unsorted_purl],
+            }
+        ],
+        "version_chains": {
+            "pkg:maven/org.example/demo": ["1.0"],
+            "pkg:npm/%40scope/demo": ["1.2.3"],
+        },
+        "dependency_inventory": {
+            "schema_version": 1,
+            "libraries": [sources_purl, subpath_purl, unsorted_purl],
+            "projects": ["github|finos|demo-app"],
+            "edge_columns": ["project", "library", "direct", "qualifier", "parent"],
+            "edges": [
+                [0, 0, 1, "runtime", None],
+                [0, 1, 1, "runtime", None],
+                [0, 2, 0, "test", 0],
+            ],
+        },
+    }
+
+    migrated_once = migrate_dataset_payload(payload)
+    assert [lib["id"] for lib in migrated_once["libraries"]] == [
+        sources_purl,
+        subpath_purl,
+        canonical_unsorted,
+    ]
+    assert [lib["purl"] for lib in migrated_once["libraries"]] == [
+        sources_purl,
+        subpath_purl,
+        canonical_unsorted,
+    ]
+    assert [lib["package_purl"] for lib in migrated_once["libraries"]] == [
+        "pkg:maven/org.example/demo",
+        "pkg:npm/%40scope/demo",
+        "pkg:maven/org.example/demo",
+    ]
+    assert migrated_once["consumer_projects"][0]["vulnerable_library_ids"] == [
+        sources_purl,
+        subpath_purl,
+        canonical_unsorted,
+    ]
+    assert migrated_once["amplifier_clusters"][0]["amplified_libraries"] == [
+        sources_purl,
+        canonical_unsorted,
+    ]
+    assert set(migrated_once["dependency_inventory"]["libraries"]) == {
+        sources_purl,
+        subpath_purl,
+        canonical_unsorted,
+    }
+
+    # Strictly idempotent on already-canonical qualified/subpath datasets
+    migrated_twice = migrate_dataset_payload(migrated_once)
+    assert migrated_twice == migrated_once
+
+    # Golden summary detects qualifier/subpath loss if identities were stripped
+    stripped = copy.deepcopy(migrated_once)
+    stripped["libraries"][0]["id"] = "pkg:maven/org.example/demo@1.0"
+    stripped["libraries"][0]["purl"] = "pkg:maven/org.example/demo@1.0"
+    assert dataset_golden_summary(stripped) != dataset_golden_summary(migrated_once)
+
+
+def test_csv_migration_preserves_qualified_and_subpath_purls(tmp_path: Path) -> None:
+    qualified_purl = "pkg:maven/org.example/demo@1.0?classifier=sources#META-INF/module"
+    cve_libs_csv = tmp_path / "03-cve-libs.csv"
+    cve_libs_csv.write_text(
+        "library_id,namespace,meta,proj,release\n"
+        f"{qualified_purl},maven,org.example,demo,1.0\n",
+        encoding="utf-8",
+    )
+    assert migrate_csv_file(cve_libs_csv, write=True) is False
+    assert qualified_purl in cve_libs_csv.read_text(encoding="utf-8")

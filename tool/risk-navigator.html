@@ -1839,8 +1839,8 @@ function makeLibraryId(namespace, meta, proj, release) {
   const p = String(proj || "").trim();
   const r = String(release || "").trim();
   if (!ns || !p || !r) return "";
-  const path = [m, p].filter(Boolean).map(encodeURIComponent).join("/");
-  return `pkg:${ns}/${path}@${encodeURIComponent(r)}`;
+  const path = [...m.split("/"), p].filter(Boolean).map(encodeURIComponent).join("/");
+  return `pkg:${ns}/${path}@${encodeURIComponent(r).replace(/%2B/gi, "+")}`;
 }
 
 function parseLibraryId(id) {
