@@ -9,10 +9,12 @@ const staticDir = resolve(rootDir, "website/static");
 const copies = [
   ["tool/risk-navigator.html", "tool/risk-navigator.html"],
   ["tool/manifest.json", "tool/manifest.json"],
+  ["tool/purl-identity.mjs", "tool/purl-identity.mjs"],
   ["tool/assets/osera-horizontal-color.svg", "tool/assets/osera-horizontal-color.svg"],
   ["tool/assets/osera-horizontal-white.svg", "tool/assets/osera-horizontal-white.svg"],
   ["tool/risk-navigator.html", "tools/risk-navigator.html"],
   ["tool/manifest.json", "tools/manifest.json"],
+  ["tool/purl-identity.mjs", "tools/purl-identity.mjs"],
   ["tool/assets/osera-horizontal-color.svg", "tools/assets/osera-horizontal-color.svg"],
   ["tool/assets/osera-horizontal-white.svg", "tools/assets/osera-horizontal-white.svg"],
   ["oss-risk/browser.html", "oss-risk/browser.html"],
