@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SOURCE_DIR = ROOT / "data" / "sources" / "osv"
 DEFAULT_SOURCE_ZIP = ROOT / "data" / "local" / "osv" / "all.zip"
 DEFAULT_DB = ROOT / "data" / "vulns.db"
+IDENTITY_SCHEMA_VERSION = 2
 
 
 @dataclass
@@ -536,7 +537,7 @@ def build_ingest_fingerprint(
     package_allowlist_file: Optional[Path],
 ) -> Dict[str, object]:
     out: Dict[str, object] = {
-        "identity_schema_version": 2,  # Re-ingest caches created before canonical package/version identities.
+        "identity_schema_version": IDENTITY_SCHEMA_VERSION,  # Re-ingest caches created before canonical package/version identities.
         "source_dir": str(source_dir),
         "source_zip": str(source_zip) if source_zip else "",
         "allowed_ecosystems": sorted(list(allowed_ecosystems)),

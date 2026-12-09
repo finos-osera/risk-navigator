@@ -1,0 +1,26 @@
+{
+  "scope_type": "public-github-org",
+  "scope_name": "finos-labs",
+  "scope_label": "FINOS Labs Snapshot (Early-Stage / Experimental)",
+  "stage_posture": "early_stage_experimental",
+  "division": "FINOS Labs early-stage repositories",
+  "division_short": "FINOS Labs",
+  "project_group_mode": "metadata",
+  "filter_labels": {
+    "project_group": "Repository topic",
+    "project_reference": "Repository"
+  },
+  "dataset_methodology": {
+    "summary": "Early-stage / experimental dataset built from public active non-fork repositories in the FINOS Labs GitHub organization.",
+    "repository_source": "GitHub REST API org repository listing (finos-labs)",
+    "dependency_source": "Incremental repository manifest extraction via scripts/extract_org.py",
+    "vulnerability_source": "Inventory-scoped OSV querybatch exact-version matching with persistent caching, plus conditional CISA KEV, FIRST EPSS, and deps.dev release metadata",
+    "build_command": "python3 scripts/refresh_finos.py --collection finos-labs",
+    "limitations": [
+      "FINOS Labs repositories are early-stage and experimental; snapshots are clearly separated from production-governed FINOS repositories and curated demos.",
+      "Only public, active, non-fork repositories are included by default.",
+      "Declared manifest ranges are approximated by the existing parser; unresolved ranges and unsupported ecosystems remain explicitly tracked rather than labeled clean.",
+      "Repository evidence is not proof of deployed versions or patch adoption. Unscanned dependencies are unknown, not clean."
+    ]
+  }
+}
