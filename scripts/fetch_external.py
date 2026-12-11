@@ -32,6 +32,49 @@ def fetch_json(url: str, timeout: int = 30) -> Dict[str, object]:
     return json.loads(body)
 
 
+def fetch_json_conditional(
+    url: str,
+    headers: Optional[Dict[str, str]] = None,
+    timeout: int = 30,
+) -> Dict[str, object]:
+    """Perform a conditional HTTP GET supporting ETag / Last-Modified (HTTP 304) reuse."""
+    req_headers = {"User-Agent": "risk-navigator/0.1"}
+    if isinstance(headers, dict):
+        for k, v in headers.items():
+            if k and v:
+                req_headers[str(k)] = str(v)
+    req = urllib.request.Request(url, headers=req_headers)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            raw = resp.read()
+            payload = json.loads(raw.decode("utf-8"))
+            resp_headers = resp.headers
+            return {
+                "status": int(getattr(resp, "status", 200) or 200),
+                "payload": payload,
+                "etag": resp_headers.get("ETag") if resp_headers else None,
+                "last_modified": resp_headers.get("Last-Modified") if resp_headers else None,
+                "bytes": len(raw),
+            }
+    except urllib.error.HTTPError as exc:
+        if exc.code == 304:
+            return {
+                "status": 304,
+                "payload": None,
+                "etag": exc.headers.get("ETag") if exc.headers else None,
+                "last_modified": exc.headers.get("Last-Modified") if exc.headers else None,
+                "bytes": 0,
+            }
+        return {
+            "status": int(exc.code),
+            "payload": None,
+            "etag": None,
+            "last_modified": None,
+            "bytes": 0,
+            "error": str(exc),
+        }
+
+
 def load_cves_from_db(db_path: Path) -> List[str]:
     if not db_path.exists():
         return []

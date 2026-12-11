@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import re
 import sqlite3
@@ -45,6 +46,8 @@ DEFAULT_GITHUB_API = "https://api.github.com"
 DEFAULT_GITHUB_PARALLELISM = 16
 DEFAULT_GITHUB_TIMEOUT_SECONDS = 25
 DEFAULT_GITHUB_MAX_MANIFESTS_PER_REPO = 12
+EXTRACTOR_VERSION = "2026.12-incremental-v1"
+INVENTORY_CACHE_SCHEMA_VERSION = 1
 
 ROOT_MANIFEST_NAMES = {
     "pom.xml",
@@ -679,6 +682,7 @@ def list_org_repositories(
     timeout_seconds: int,
     include_archived: bool,
     max_repos: int,
+    include_forks: bool = False,
 ) -> List[Dict[str, object]]:
     repos: List[Dict[str, object]] = []
     page = 1
@@ -701,7 +705,7 @@ def list_org_repositories(
         for row in page_rows:
             if not isinstance(row, dict):
                 continue
-            if row.get("fork"):
+            if row.get("fork") and not include_forks:
                 continue
             if row.get("disabled"):
                 continue
@@ -790,19 +794,207 @@ def npm_lock_edges(content: str, project_id: str) -> List[DepEdge]:
     return list(edges.values())
 
 
-def scan_repo(owner, repo_name, default_branch, project_id, token, github_api_base,
-              timeout_seconds, max_manifests_per_repo):
+def _sha256_json_obj(payload: object) -> str:
+    raw = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()
+
+
+def _serialize_dep_edge(edge: DepEdge) -> Dict[str, object]:
+    return {
+        "consumer_id": edge.consumer_id,
+        "library_id": edge.library_id,
+        "direct": edge.direct,
+        "qualifier": edge.qualifier,
+        "parent_id": edge.parent_id,
+    }
+
+
+def _deserialize_dep_edges(rows: object, project_id: str) -> List[DepEdge]:
+    if not isinstance(rows, list):
+        return []
+    out: List[DepEdge] = []
+    for row in rows:
+        if not isinstance(row, dict) or not row.get("library_id"):
+            continue
+        raw_direct = row.get("direct")
+        direct_val: Optional[int] = None if raw_direct is None else int(raw_direct)
+        out.append(
+            DepEdge(
+                consumer_id=project_id,
+                library_id=str(row["library_id"]),
+                direct=direct_val,
+                qualifier=str(row.get("qualifier") or "runtime"),
+                parent_id=str(row.get("parent_id") or ""),
+            )
+        )
+    return out
+
+
+def compute_manifest_tree_sha256(
+    entries: Sequence[Dict[str, object]],
+    max_manifests_per_repo: int,
+    repo_name: str,
+    max_lockfiles_per_repo: int = 4,
+) -> str:
+    """Compute a deterministic digest of selected manifest and lockfile blob SHAs from a Git tree."""
+    sha_by_path: Dict[str, str] = {}
+    for entry in entries:
+        if not isinstance(entry, dict) or entry.get("type") != "blob":
+            continue
+        p = str(entry.get("path") or "")
+        if p:
+            sha_by_path[p] = str(entry.get("sha") or "")
+
+    selected_manifests = manifest_paths_from_tree(entries, 100000)[:max_manifests_per_repo]
+    selected_locks: List[str] = []
+    if repo_name in LOCKFILE_SAMPLE_REPOS:
+        locks = sorted(
+            [
+                str(e["path"])
+                for e in entries
+                if isinstance(e, dict)
+                and e.get("type") == "blob"
+                and Path(str(e.get("path", ""))).name == "package-lock.json"
+                and not any(x in Path(str(e.get("path", ""))).parts for x in ("node_modules", "test", "tests", "examples", "docs"))
+            ],
+            key=lambda p: (p.count("/"), p),
+        )
+        selected_locks = locks[:max_lockfiles_per_repo]
+
+    manifest_pairs = [[p, sha_by_path.get(p, "")] for p in selected_manifests]
+    lock_pairs = [[p, sha_by_path.get(p, "")] for p in selected_locks]
+    return _sha256_json_obj({"manifests": manifest_pairs, "lockfiles": lock_pairs})
+
+
+def build_repo_scan_config_fingerprint(
+    max_manifests_per_repo: int,
+    repo_name: str,
+    max_lockfiles_per_repo: int = 4,
+) -> str:
+    return _sha256_json_obj(
+        {
+            "extractor_version": EXTRACTOR_VERSION,
+            "max_manifests_per_repo": int(max_manifests_per_repo),
+            "max_lockfiles_per_repo": int(max_lockfiles_per_repo),
+            "lockfile_sample_enabled": repo_name in LOCKFILE_SAMPLE_REPOS,
+        }
+    )
+
+
+def _cache_entry_reusable(cached_entry: Optional[Dict[str, object]], config_fp: str) -> bool:
+    if not isinstance(cached_entry, dict):
+        return False
+    if cached_entry.get("extractor_version") != EXTRACTOR_VERSION:
+        return False
+    if cached_entry.get("config_fingerprint") != config_fp:
+        return False
+    if cached_entry.get("status") not in {"extracted", "no_supported_dependencies"}:
+        return False
+    if cached_entry.get("tree_truncated") or cached_entry.get("errors"):
+        return False
+    return isinstance(cached_entry.get("edges"), list)
+
+
+def scan_repo(
+    owner,
+    repo_name,
+    default_branch,
+    project_id,
+    token,
+    github_api_base,
+    timeout_seconds,
+    max_manifests_per_repo,
+    *,
+    cached_entry: Optional[Dict[str, object]] = None,
+    repo_id: Optional[str] = None,
+    max_lockfiles_per_repo: int = 4,
+):
+    checked_at = now_iso()
+    config_fp = build_repo_scan_config_fingerprint(max_manifests_per_repo, repo_name, max_lockfiles_per_repo)
     base = f"{github_api_base}/repos/{owner}/{repo_name}"
     commit = github_get_json(f"{base}/commits/{urllib.parse.quote(default_branch, safe='')}", token, timeout_seconds)
     revision = commit["sha"]
+
+    if _cache_entry_reusable(cached_entry, config_fp) and str(cached_entry.get("commit") or "") == str(revision):
+        reused_edges = _deserialize_dep_edges(cached_entry.get("edges"), project_id)
+        extracted_at = str(cached_entry.get("extracted_at") or cached_entry.get("scanned_at") or checked_at)
+        report = {
+            "repository": f"{owner}/{repo_name}",
+            "repo_id": str(repo_id) if repo_id is not None else cached_entry.get("repo_id"),
+            "commit": revision,
+            "scanned_at": extracted_at,
+            "extracted_at": extracted_at,
+            "checked_at": checked_at,
+            "cache_status": "commit_hit",
+            "extractor_version": EXTRACTOR_VERSION,
+            "config_fingerprint": config_fp,
+            "manifest_tree_sha256": str(cached_entry.get("manifest_tree_sha256") or ""),
+            "manifests_found": int(cached_entry.get("manifests_found") or 0),
+            "manifests_read": 0,
+            "manifest_limit_reached": False,
+            "tree_truncated": False,
+            "lockfiles": list(cached_entry.get("lockfiles") or []),
+            "errors": [],
+            "dependency_edges": len(reused_edges),
+            "status": str(cached_entry.get("status") or ("extracted" if reused_edges else "no_supported_dependencies")),
+        }
+        return reused_edges, report
+
     tree_obj = github_get_json(f"{base}/git/trees/{revision}?recursive=1", token, timeout_seconds)
     entries = tree_obj.get("tree", [])
     all_paths = manifest_paths_from_tree(entries, 100000)
     paths = all_paths[:max_manifests_per_repo]
-    report = {"repository": f"{owner}/{repo_name}", "commit": revision, "scanned_at": now_iso(),
-              "manifests_found": len(all_paths), "manifests_read": 0,
-              "manifest_limit_reached": len(all_paths) > len(paths),
-              "tree_truncated": bool(tree_obj.get("truncated")), "lockfiles": [], "errors": []}
+    tree_truncated = bool(tree_obj.get("truncated"))
+    manifest_tree_sha256 = compute_manifest_tree_sha256(entries, max_manifests_per_repo, repo_name, max_lockfiles_per_repo)
+
+    if (
+        not tree_truncated
+        and _cache_entry_reusable(cached_entry, config_fp)
+        and str(cached_entry.get("manifest_tree_sha256") or "") == manifest_tree_sha256
+    ):
+        reused_edges = _deserialize_dep_edges(cached_entry.get("edges"), project_id)
+        extracted_at = str(cached_entry.get("extracted_at") or cached_entry.get("scanned_at") or checked_at)
+        report = {
+            "repository": f"{owner}/{repo_name}",
+            "repo_id": str(repo_id) if repo_id is not None else cached_entry.get("repo_id"),
+            "commit": revision,
+            "scanned_at": extracted_at,
+            "extracted_at": extracted_at,
+            "checked_at": checked_at,
+            "cache_status": "manifest_tree_hit",
+            "extractor_version": EXTRACTOR_VERSION,
+            "config_fingerprint": config_fp,
+            "manifest_tree_sha256": manifest_tree_sha256,
+            "manifests_found": len(all_paths),
+            "manifests_read": 0,
+            "manifest_limit_reached": len(all_paths) > len(paths),
+            "tree_truncated": False,
+            "lockfiles": list(cached_entry.get("lockfiles") or []),
+            "errors": [],
+            "dependency_edges": len(reused_edges),
+            "status": str(cached_entry.get("status") or ("extracted" if reused_edges else "no_supported_dependencies")),
+        }
+        return reused_edges, report
+
+    extracted_at = now_iso()
+    report = {
+        "repository": f"{owner}/{repo_name}",
+        "repo_id": str(repo_id) if repo_id is not None else None,
+        "commit": revision,
+        "scanned_at": extracted_at,
+        "extracted_at": extracted_at,
+        "checked_at": checked_at,
+        "cache_status": "extracted_fresh",
+        "extractor_version": EXTRACTOR_VERSION,
+        "config_fingerprint": config_fp,
+        "manifest_tree_sha256": manifest_tree_sha256,
+        "manifests_found": len(all_paths),
+        "manifests_read": 0,
+        "manifest_limit_reached": len(all_paths) > len(paths),
+        "tree_truncated": tree_truncated,
+        "lockfiles": [],
+        "errors": [],
+    }
     lock_dirs = set()
     edges = []
     if repo_name in LOCKFILE_SAMPLE_REPOS:
@@ -810,8 +1002,8 @@ def scan_repo(owner, repo_name, default_branch, project_id, token, github_api_ba
                         and Path(str(e.get("path", ""))).name == "package-lock.json"
                         and not any(x in Path(str(e["path"])).parts for x in ("node_modules", "test", "tests", "examples", "docs"))],
                        key=lambda p: (p.count("/"), p))
-        report["lockfile_limit_reached"] = len(locks) > 4
-        for path in locks[:4]:
+        report["lockfile_limit_reached"] = len(locks) > max_lockfiles_per_repo
+        for path in locks[:max_lockfiles_per_repo]:
             try:
                 content = github_get_repo_content(owner, repo_name, path, revision, token, github_api_base, timeout_seconds)
                 resolved = npm_lock_edges(content, project_id)
@@ -1149,6 +1341,30 @@ def extract_synthetic(scope: str, db_path: Path, raw_root: Path) -> Dict[str, ob
     return write_scope_extract(scope=scope, projects=projects, edges=edges, db_path=db_path, raw_root=raw_root)
 
 
+def load_inventory_cache(cache_path: Optional[Path]) -> Dict[str, object]:
+    if cache_path is None or not cache_path.exists():
+        return {"schema_version": INVENTORY_CACHE_SCHEMA_VERSION, "extractor_version": EXTRACTOR_VERSION, "repositories": {}}
+    try:
+        payload = json.loads(cache_path.read_text(encoding="utf-8"))
+    except Exception:
+        return {"schema_version": INVENTORY_CACHE_SCHEMA_VERSION, "extractor_version": EXTRACTOR_VERSION, "repositories": {}}
+    if not isinstance(payload, dict) or payload.get("schema_version") != INVENTORY_CACHE_SCHEMA_VERSION:
+        return {"schema_version": INVENTORY_CACHE_SCHEMA_VERSION, "extractor_version": EXTRACTOR_VERSION, "repositories": {}}
+    repos_map = payload.get("repositories")
+    return {
+        "schema_version": INVENTORY_CACHE_SCHEMA_VERSION,
+        "extractor_version": str(payload.get("extractor_version") or ""),
+        "repositories": dict(repos_map) if isinstance(repos_map, dict) else {},
+    }
+
+
+def save_inventory_cache(cache_path: Path, payload: Dict[str, object]) -> None:
+    cache_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = cache_path.with_suffix(cache_path.suffix + ".tmp")
+    tmp_path.write_text(json.dumps(payload, sort_keys=True, separators=(",", ":")) + "\n", encoding="utf-8")
+    tmp_path.replace(cache_path)
+
+
 def extract_finos_github_org(
     scope: str,
     db_path: Path,
@@ -1161,16 +1377,52 @@ def extract_finos_github_org(
     parallelism: int,
     timeout_seconds: int,
     max_manifests_per_repo: int,
+    *,
+    include_forks: bool = False,
+    excluded_repositories: Sequence[str] = (),
+    inventory_cache_path: Optional[Path] = None,
+    max_lockfiles_per_repo: int = 4,
+    max_allowed_repo_shrink_ratio: Optional[float] = None,
+    allow_shrink: bool = False,
 ) -> Dict[str, object]:
     token = get_github_token(github_token)
-    repos = list_org_repositories(
+    excluded_set = {str(x).strip().lower() for x in excluded_repositories if str(x).strip()}
+    discovered = list_org_repositories(
         org=github_org,
         token=token,
         github_api_base=github_api_base,
         timeout_seconds=timeout_seconds,
         include_archived=include_archived,
         max_repos=max_repos,
+        include_forks=include_forks,
     )
+    repos = [
+        row
+        for row in discovered
+        if str(row.get("name") or "").strip().lower() not in excluded_set
+        and f"{github_org}/{str(row.get('name') or '').strip()}".lower() not in excluded_set
+    ]
+
+    prior_cache = load_inventory_cache(inventory_cache_path)
+    prior_repos_by_name = prior_cache.get("repositories") if isinstance(prior_cache.get("repositories"), dict) else {}
+    prior_repos_by_id: Dict[str, Tuple[str, Dict[str, object]]] = {}
+    for prev_name, prev_entry in prior_repos_by_name.items():
+        if isinstance(prev_entry, dict) and prev_entry.get("repo_id") is not None:
+            prior_repos_by_id[str(prev_entry["repo_id"])] = (str(prev_name), prev_entry)
+
+    # Fail-closed repository shrink guard before mutating raw extracts or cache (#73 Workstream 1)
+    prior_count = len(prior_repos_by_name)
+    if (
+        max_allowed_repo_shrink_ratio is not None
+        and prior_count > 0
+        and not allow_shrink
+    ):
+        shrink_ratio = max(0.0, (prior_count - len(repos)) / float(prior_count))
+        if shrink_ratio > float(max_allowed_repo_shrink_ratio):
+            raise RuntimeError(
+                f"Repository count shrunk from {prior_count} to {len(repos)} "
+                f"({shrink_ratio:.1%} > {float(max_allowed_repo_shrink_ratio):.1%}); refusing to replace inventory."
+            )
 
     projects: List[Project] = []
     for idx, row in enumerate(repos):
@@ -1180,7 +1432,7 @@ def extract_finos_github_org(
         default_branch = str(row.get("default_branch") or "main")
         proj_id = f"github|{github_org}|{name}"
         topics = row.get("topics", [])
-        department = "FINOS OSS"
+        department = "FINOS OSS" if github_org == "finos" else f"{github_org} OSS"
         if isinstance(topics, list) and topics:
             first_topic = next((str(x) for x in topics if str(x).strip()), "")
             if first_topic:
@@ -1193,7 +1445,7 @@ def extract_finos_github_org(
                 proj=name,
                 release=default_branch,
                 project_ref=f"github/{github_org}/{name}",
-                eonid=f"FINOS-{10000 + idx}",
+                eonid=f"{github_org.upper()}-{10000 + idx}",
                 department=department,
                 tai_system=name.replace("-", "_").upper(),
             )
@@ -1201,14 +1453,36 @@ def extract_finos_github_org(
 
     dep_edges: List[DepEdge] = []
     failures: List[str] = []
-    reports = []
+    reports: List[Dict[str, object]] = []
     repo_rows_by_name = {str(row.get("name") or ""): row for row in repos}
+    next_cache_repos: Dict[str, Dict[str, object]] = {}
+    matched_prior_names: set = set()
+    added_repositories: List[str] = []
+    renamed_repositories: List[Dict[str, str]] = []
+    commit_cache_hits = 0
+    manifest_tree_cache_hits = 0
+    extracted_fresh_count = 0
 
     with ThreadPoolExecutor(max_workers=max(1, parallelism)) as pool:
         futures = {}
         for project in projects:
             repo_row = repo_rows_by_name.get(project.proj, {})
             default_branch = str(repo_row.get("default_branch") or project.release or "main")
+            full_name = f"{github_org}/{project.proj}"
+            repo_id_str = str(repo_row["id"]) if repo_row.get("id") is not None else None
+            cached_entry = None
+            if full_name in prior_repos_by_name and isinstance(prior_repos_by_name[full_name], dict):
+                cached_entry = prior_repos_by_name[full_name]
+                matched_prior_names.add(full_name)
+            elif repo_id_str is not None and repo_id_str in prior_repos_by_id:
+                old_name, prev_entry = prior_repos_by_id[repo_id_str]
+                cached_entry = prev_entry
+                matched_prior_names.add(old_name)
+                if old_name != full_name:
+                    renamed_repositories.append({"from": old_name, "to": full_name, "repo_id": repo_id_str})
+            elif prior_count > 0:
+                added_repositories.append(full_name)
+
             fut = pool.submit(
                 scan_repo,
                 github_org,
@@ -1219,27 +1493,89 @@ def extract_finos_github_org(
                 github_api_base,
                 timeout_seconds,
                 max_manifests_per_repo,
+                cached_entry=cached_entry,
+                repo_id=repo_id_str,
+                max_lockfiles_per_repo=max_lockfiles_per_repo,
             )
-            futures[fut] = project.proj
+            futures[fut] = (project.proj, full_name, repo_id_str)
 
         for fut in as_completed(futures):
-            repo_name = futures[fut]
+            repo_name, full_name, repo_id_str = futures[fut]
             try:
                 repo_edges, report = fut.result()
                 dep_edges.extend(repo_edges)
                 reports.append(report)
+                cs = report.get("cache_status")
+                if cs == "commit_hit":
+                    commit_cache_hits += 1
+                elif cs == "manifest_tree_hit":
+                    manifest_tree_cache_hits += 1
+                else:
+                    extracted_fresh_count += 1
+                next_cache_repos[full_name] = {
+                    "repository": full_name,
+                    "repo_id": repo_id_str,
+                    "commit": report.get("commit"),
+                    "manifest_tree_sha256": report.get("manifest_tree_sha256"),
+                    "extractor_version": report.get("extractor_version"),
+                    "config_fingerprint": report.get("config_fingerprint"),
+                    "extracted_at": report.get("extracted_at"),
+                    "checked_at": report.get("checked_at"),
+                    "manifests_found": report.get("manifests_found"),
+                    "lockfiles": report.get("lockfiles", []),
+                    "tree_truncated": bool(report.get("tree_truncated")),
+                    "errors": list(report.get("errors") or []),
+                    "status": report.get("status"),
+                    "edges": [_serialize_dep_edge(e) for e in repo_edges],
+                }
             except Exception as exc:
                 failures.append(f"{repo_name}: {exc}")
-                reports.append({"repository": f"{github_org}/{repo_name}", "status": "failed", "errors": [str(exc)]})
+                reports.append(
+                    {
+                        "repository": full_name,
+                        "repo_id": repo_id_str,
+                        "status": "failed",
+                        "cache_status": "failed",
+                        "checked_at": now_iso(),
+                        "errors": [str(exc)],
+                    }
+                )
 
+    removed_repositories = sorted(name for name in prior_repos_by_name if name not in matched_prior_names)
     stats = write_scope_extract(scope=scope, projects=projects, edges=dep_edges, db_path=db_path, raw_root=raw_root)
     report_path = raw_root / scope / "coverage.json"
-    report_path.write_text(json.dumps(sorted(reports, key=lambda r: r["repository"]), indent=2) + "\n")
+    sorted_reports = sorted(reports, key=lambda r: str(r["repository"]))
+    report_path.write_text(json.dumps(sorted_reports, indent=2) + "\n")
+    membership_delta = {
+        "added_repositories": sorted(added_repositories),
+        "removed_repositories": removed_repositories,
+        "renamed_repositories": sorted(renamed_repositories, key=lambda x: x["to"]),
+        "failed_repositories": sorted(r["repository"] for r in sorted_reports if r.get("status") == "failed"),
+        "truncated_repositories": sorted(r["repository"] for r in sorted_reports if r.get("tree_truncated")),
+        "commit_cache_hits": commit_cache_hits,
+        "manifest_tree_cache_hits": manifest_tree_cache_hits,
+        "extracted_fresh": extracted_fresh_count,
+        "extractor_version": EXTRACTOR_VERSION,
+    }
+    (raw_root / scope / "inventory-delta.json").write_text(json.dumps(membership_delta, indent=2) + "\n")
+
+    if inventory_cache_path is not None and not failures:
+        save_inventory_cache(
+            inventory_cache_path,
+            {
+                "schema_version": INVENTORY_CACHE_SCHEMA_VERSION,
+                "extractor_version": EXTRACTOR_VERSION,
+                "updated_at": now_iso(),
+                "repositories": next_cache_repos,
+            },
+        )
+
     stats["github_org"] = github_org
     stats["repo_failures"] = len(failures)
     stats["repos_total"] = len(projects)
     stats["repos_with_deps"] = len({edge.consumer_id for edge in dep_edges})
     stats["github_token_used"] = bool(token)
+    stats["inventory_cache"] = membership_delta
     if failures:
         sample = failures[:20]
         stats["failure_examples"] = sample
@@ -1419,6 +1755,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--github-parallelism", type=int, default=DEFAULT_GITHUB_PARALLELISM)
     parser.add_argument("--github-timeout-seconds", type=int, default=DEFAULT_GITHUB_TIMEOUT_SECONDS)
     parser.add_argument("--github-max-manifests-per-repo", type=int, default=DEFAULT_GITHUB_MAX_MANIFESTS_PER_REPO)
+    parser.add_argument("--github-max-lockfiles-per-repo", type=int, default=4)
+    parser.add_argument("--github-include-forks", action="store_true")
+    parser.add_argument("--github-exclude-repo", action="append", default=[], help="Repository name(s) to exclude")
+    parser.add_argument("--inventory-cache", type=Path, default=None, help="Optional incremental repo inventory cache JSON path")
+    parser.add_argument("--max-shrink-ratio", type=float, default=None, help="Optional max repository shrink ratio (0.0-1.0)")
+    parser.add_argument("--allow-shrink", action="store_true", help="Permit repository shrink above --max-shrink-ratio")
     return parser.parse_args()
 
 
@@ -1447,6 +1789,12 @@ def main() -> int:
             parallelism=max(1, int(args.github_parallelism or 1)),
             timeout_seconds=max(5, int(args.github_timeout_seconds or DEFAULT_GITHUB_TIMEOUT_SECONDS)),
             max_manifests_per_repo=max(1, int(args.github_max_manifests_per_repo or DEFAULT_GITHUB_MAX_MANIFESTS_PER_REPO)),
+            include_forks=bool(args.github_include_forks),
+            excluded_repositories=list(args.github_exclude_repo or []),
+            inventory_cache_path=args.inventory_cache,
+            max_lockfiles_per_repo=max(0, int(args.github_max_lockfiles_per_repo if args.github_max_lockfiles_per_repo is not None else 4)),
+            max_allowed_repo_shrink_ratio=args.max_shrink_ratio,
+            allow_shrink=bool(args.allow_shrink),
         )
 
     print(json.dumps(stats, indent=2))
