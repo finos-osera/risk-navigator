@@ -46,6 +46,6 @@
     "refresh:finos": "python3 scripts/refresh_finos.py"
   },
   "devDependencies": {
-    "vite": "^8.4.0"
+    "vite": "^8.4.2"
   }
 }
