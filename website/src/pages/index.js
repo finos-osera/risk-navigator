@@ -48,6 +48,11 @@ export default function Home() {
       description="Dependency-risk prioritization for open source supply resiliency"
     >
       <main>
+        <div className="reviewWelcome">
+          <strong>Working group preview</strong>
+          <Link to="/docs/product/review">New here? Start here →</Link>
+          <Link to="/docs/product/concepts">Leading a team review? Get the guide →</Link>
+        </div>
         <section className="rn-hero">
           <div className="rn-wrap rn-hero-grid">
             <div>
@@ -58,6 +63,7 @@ export default function Home() {
                 amplifier upgrades, and OpenRewrite-ready upgrade bundles.
               </p>
               <div className="rn-cta">
+                <Link className="rn-btn rn-primary" to="/docs/product/review">Start the product review</Link>
                 <a className="rn-btn rn-primary" href={publicToolUrl}>Launch the tool</a>
                 <Link className="rn-btn rn-primary" to="/docs/home">Read the docs</Link>
                 <Link className="rn-btn rn-ghost" to="/docs/spec">Review the spec</Link>

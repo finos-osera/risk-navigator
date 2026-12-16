@@ -63,6 +63,7 @@ const config = {
       },
       items: [
         { to: "/", label: "Overview", position: "right" },
+        { to: "/docs/product/review", label: "Product review", position: "right" },
         { to: "/docs/home", label: "Docs", position: "right" },
         { href: "https://osera.finos.org", label: "OSERA", position: "right" },
         { type: "html", value: ossRiskHtml, position: "right" },

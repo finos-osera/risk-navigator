@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Estate review · Risk Navigator</title>
+    <link rel="stylesheet" href="estate.css" />
+    <script defer src="estate.js"></script>
+  </head>
+  <body>
+    <header>
+      <div>
+        <a href="/docs/product/review">← Review home</a
+        ><span>Design study &nbsp; / &nbsp; Synthetic estate</span
+        ><a id="tourLink" href="?tour=1">Start guided tour</a
+        ><a href="/docs/product/concepts">Team guide</a
+        ><button id="reset">Reset example</button>
+      </div>
+    </header>
+    <main>
+      <div class="controls">
+        <div>
+          <small>Portfolio review &nbsp; · &nbsp; 01 May → 01 Jun 2026</small>
+          <h1 id="title"></h1>
+        </div>
+        <label
+          >Priority policy<select id="policy">
+            <option value="context">Business context · v1</option>
+            <option value="severity">Severity only · v1</option>
+          </select></label
+        >
+        <label
+          >Organization
+          <select id="scope"></select
+        ></label>
+      </div>
+      <nav aria-label="Workspaces" id="tabs"></nav>
+      <section
+        hidden
+        id="tour"
+        aria-label="Guided tour"
+        tabindex="-1"
+      ></section>
+      <div id="summary"></div>
+      <div id="view"></div>
+      <footer>
+        All teams, packages, evidence and offers are fictional. Changes stay in
+        this tab until reload.
+        <a href="/docs/product/metrics">Measurement rules</a> ·
+        <a href="/docs/product/upstream">OSS evidence</a> ·
+        <a href="/docs/product/concepts">Review guide</a>
+      </footer>
+    </main>
+  </body>
+</html>

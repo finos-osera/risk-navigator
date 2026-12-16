@@ -1,0 +1,50 @@
+---
+title: Risk Navigator product specification
+hide_title: true
+sidebar_label: Start here
+hide_table_of_contents: true
+---
+
+**FINOS OSERA · Working group draft · Review only**
+
+# Start here: reviewing Risk Navigator
+
+We’re deciding how Risk Navigator should help teams choose a fix and prove it reduced risk. This site lets you test the proposed workflows against the way your firm works, before we change the product.
+
+**Start with one decision.** International payments has 21 days to fix a vulnerability. An upgrade takes 56 days. A temporary patch takes a week, but the team has just two days of engineering time free. Who can make room for the fix, and who owns the later migration?
+
+<div className="reviewPaths">
+<a href="/estate/?tour=1"><small>Explore on your own · 5 min</small><strong>Start the guided tour →</strong>Follow the same case through five roles. Each stop gives you one action and one question.</a>
+<a href="/docs/product/concepts"><small>Lead a group · 20 min</small><strong>Run a team review →</strong>Use the agenda, discussion prompts and feedback template to agree on one change.</a>
+<a href="/docs/product/personas"><small>Check your role</small><strong>Find your decisions →</strong>See who sets the deadline, who delivers the fix and where responsibility changes hands.</a>
+</div>
+
+## What am I looking at?
+
+- **The existing product.** [Launch Tool](https://risknav.osera.finos.org/tools/risk-navigator.html) opens the current viewer. The [schema](./schema.md) describes the data it reads. The [pipeline](./pipeline.md) shows where that data comes from.
+- **The proposal.** The <a href="/estate/">interactive estate</a> uses fictional applications, suppliers and scans. You can experiment without changing real data. The [metrics](./metrics.md) and [data gaps](./data-gaps.md) describe what it would take to make those views reliable.
+- **The review record.** A [persona](./personas.md) describes who decides. A [journey](./journeys.md) traces the steps. A [story](./stories.md) states one need and how to test it. For example, follow the [application owner](./personas.md#p5) through [J12](./journeys.md#j12) to [S34](./stories.md#j12) and check whether the comparison treats a short-term patch fairly.
+
+Use the sidebar as a reference. You can review a single decision without reading all 55 stories.
+
+## Follow the decision
+
+[See why the same Medium finding gets different priorities](./context.md) on a public payments portal and an internal developer tool.
+
+| Responsibility | What the person needs to decide | Start with |
+|---|---|---|
+| [P1 Senior Management](./personas.md#p1) | How much exposure do we carry and which organizations need intervention? | [J8 · enterprise risk](./journeys.md#j8) |
+| [P2 Application Portfolio Owner](./personas.md#p2) | Which systems should my teams fix first, and how? | [J9 · portfolio priorities](./journeys.md#j9) |
+| [P3 Risk Analyst](./personas.md#p3) | Where do shared dependencies concentrate risk and who must act? | [J10 · urgency](./journeys.md#j10) |
+| [P4 Shared Remediation Lead](./personas.md#p4) | Who can supply the fix and which teams still need to deploy it? | [J13 · rollout](./journeys.md#j13) |
+| [P5 Application Engineer](./personas.md#p5) | Which finding comes first in my application, and what can I safely deploy? | [J12 · options](./journeys.md#j12) |
+
+## What feedback helps?
+
+[Share one example](./concepts.md#feedback) of a missing decision, an incorrect assumption or a handoff that works differently at your firm. Include what you would expect the tool to show. Keep customer, system and supplier details fictional.
+
+## From review to implementation
+
+The [kickoff](https://github.com/finos-osera/risk-navigator/issues/91#issuecomment-7783318489) and [follow-up](https://github.com/finos-osera/risk-navigator/issues/105) establish the initial scope. [Revision 5576835](https://github.com/finos-osera/risk-navigator/tree/5576835) anchors descriptions of current behavior. Personas, tests, metrics and designs are proposals. The [OSS integration](./upstream.md) considers how Risk Navigator would consume project evidence. The separate tool still needs its own discovery exercise.
+
+Select one story, agree the example inputs and expected result, identify missing fields, then turn the acceptance check into a fixture and a UI test. Keep the story ID with both. Update the current-state description after the behavior ships.
