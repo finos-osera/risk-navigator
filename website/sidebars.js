@@ -7,6 +7,7 @@ module.exports = {
       collapsed: false,
       items: [
         "product/review",
+        "product/concepts",
         "product/personas",
         "product/journeys",
         "product/stories",
@@ -23,12 +24,7 @@ module.exports = {
             "product/upstream",
           ],
         },
-        {
-          type: "category",
-          label: "Design concepts",
-          collapsed: false,
-          items: ["product/concepts", "product/decision"],
-        },
+        "product/decision",
       ],
     },
     "home",

@@ -305,6 +305,69 @@ function update(rows) {
         : "Reserve regression testing and rescan on the supported line.");
   }
 }
+const guided = new URLSearchParams(location.search).get("tour") === "1";
+const steps = [
+  {
+    task: "Compare May and June. Five verified fixes and one new finding took us from eight to four. Archive missed its scan.",
+    ask: "Would you accept this reduction without seeing which applications were excluded?",
+  },
+  {
+    task: "Set Business work to 18 and leave Team days at 20. Press Tab to see what fits. International payments needs three engineer-days for a temporary patch.",
+    ask: "Who can free up the missing day before the deadline?",
+    scope: branch(apps[0]),
+  },
+  {
+    task: "Under Portfolio response, try Plan exit. The older release lost support. The evidence about the whole project is less certain.",
+    ask: "What would justify paying for maintenance instead of migrating?",
+  },
+  {
+    task: "For International payments, compare Major upgrade and Bridge under Test a plan. The temporary patch fits the 21-day deadline. Check staffing separately.",
+    ask: "If you patch now, who owns the later migration?",
+    scope: branch(apps[0]),
+  },
+  {
+    task: "Compare eligible applications with verified installations. Commercial A has reached one of three eligible applications.",
+    ask: "What evidence would prove the other two deployed the fix?",
+  },
+];
+function currentPage() {
+  return Math.max(0, names.indexOf(location.hash.slice(1)));
+}
+function showStep(page) {
+  const panel = $("tour");
+  panel.hidden = false;
+  panel.innerHTML = `<div class="row"><strong>Step ${page + 1} of ${steps.length} · ${roles[page]}</strong>
+    <div>${page ? `<button data-page="${page - 1}">← Back</button>` : ""}
+    ${page + 1 < steps.length ? `<button data-page="${page + 1}">Next · ${roles[page + 1]} →</button>` : '<a href="/docs/product/concepts#feedback">Finish and capture feedback →</a>'}</div></div>
+    <div id="tourPrompt"></div>`;
+}
+function updateTourPrompt(page) {
+  const step = steps[page];
+  const offPath =
+    $("scope").value !== (step.scope || "Enterprise") ||
+    (page === 3 && selected !== 0);
+  $("tourPrompt").innerHTML = offPath
+    ? '<p>You’re exploring a different example. <button id="resume">Return to this step</button></p>'
+    : `<p>${step.task}</p><b>Discuss</b> · ${step.ask}`;
+  if (offPath)
+    $("resume").onclick = () => {
+      enterPage();
+      $("tour").focus();
+    };
+}
+function enterPage(preserveSelection = false) {
+  if (guided) {
+    const page = currentPage();
+    if (!preserveSelection) {
+      $("scope").value = steps[page].scope || "Enterprise";
+      selected = 0;
+    }
+    $("tourLink").textContent = "Exit tour";
+    $("tourLink").href = location.pathname + (location.hash || "#executive");
+    showStep(page);
+  }
+  render();
+}
 function render() {
   const scope = $("scope").value;
   const rows = apps.filter(
@@ -312,7 +375,7 @@ function render() {
       scope === "Enterprise" || scope === a.division || scope === branch(a),
   );
   const m = movement(rows);
-  const page = Math.max(0, names.indexOf(location.hash.slice(1)));
+  const page = currentPage();
   $("title").textContent = titles[page];
   $("tabs").innerHTML = roles
     .map(
@@ -343,6 +406,7 @@ function render() {
     rows,
     m,
   );
+  if (guided) updateTourPrompt(page);
   update(rows);
   for (const key of ["capacity", "reserved", "stance", "plan", "app"]) {
     if ($(key))
@@ -369,15 +433,22 @@ $("reset").onclick = () => {
   location.hash = "executive";
   location.reload();
 };
+let followingApp = false;
 document.addEventListener("click", (event) => {
   const { app, page } = event.target.dataset;
-  if (app !== undefined) selected = Number(app);
+  if (app !== undefined) {
+    selected = Number(app);
+    followingApp = true;
+  }
   if (app !== undefined || page !== undefined)
     location.hash = names[app !== undefined ? 3 : Number(page)];
 });
 window.onhashchange = () => {
-  render();
+  enterPage(followingApp);
+  followingApp = false;
   window.scrollTo(0, 0);
-  document.querySelector("[aria-pressed=true]").focus({ preventScroll: true });
+  (guided ? $("tour") : document.querySelector("[aria-pressed=true]")).focus({
+    preventScroll: true,
+  });
 };
-render();
+enterPage();

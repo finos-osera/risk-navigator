@@ -1,22 +1,73 @@
 ---
-title: Five connected workspaces
-sidebar_label: Design walkthrough
+title: Run a team review in 20 minutes
+sidebar_label: Team walkthrough
 ---
 
-<a href="/estate/">Open the interactive estate →</a>
+**Aim for one concrete outcome.** Agree on a decision Risk Navigator should support, the evidence a person needs and one example that would prove the design works.
 
-The proposal uses one fictional estate, a fixed policy and two snapshots. Switching roles preserves your organizational scope. The role buttons change the questions on screen. Real access would still need authorization. Reload to start over.
+If this is your first visit, [read the introduction](./review.mdx). For a five-minute review, <a href="/estate/?tour=1#application">jump to the application decision</a>, compare the two options and [capture one correction](#feedback).
 
-## A case to review together
+## Before the meeting
 
-1. **<a href="/estate/#executive">Senior Management</a> · [J8](./journeys.md#j8).** Reconcile May and June. Nine applications were open in May, including Archive, whose June scan is missing. Compare eight matched opening findings with one new finding, two upgrades and three verified patches. Four remain open. Ask which older releases still need investment.
-2. **<a href="/estate/#estate">Estate Lead</a> · [J11](./journeys.md#j11).** In Organization choose Payments, then Cross-border. Reserve 18 of 20 team days for business features. Even a three-day patch no longer fits. Which commitment would you renegotiate?
-3. **<a href="/estate/#risk">Risk Analyst</a> · [J17](./journeys.md#j17).** Compare the shared Gateway path with Ledger. Look at the upstream maintenance evidence. Change the response to Plan exit. Can a patched application still require migration? Try the same review in Markets.
-4. **<a href="/estate/#application">Application Owner</a> · [J12](./journeys.md#j12).** Select International payments under Payments. A 56-day runtime migration misses the 21-day obligation. A seven-day bridge needs three engineer-days. Decide separately whether time and capacity allow delivery.
-5. **<a href="/estate/#shared">Shared Remediation Lead</a> · [J15](./journeys.md#j15).** Return to Enterprise. Compare suppliers against their eligible consumers. Trace one unpatched consumer back to its deadline. A release announcement cannot establish adoption.
+Share this page. Ask one person to drive the fictional example and another to take notes. Invite people to speak for whichever roles they know. One person can cover several roles. No setup, uploads or advance reading are needed.
 
-## Challenge the assumptions
+<a href="/estate/?tour=1" target="_blank" rel="noopener noreferrer">Open the guided tour in a second tab →</a>
 
-The example follows one advisory per affected application and one assigned route per eligible consumer. Real inventories can have overlapping findings, partial adoption and conflicting claims. Try the [competing supplier prototype](./decision.mdx) for that case.
+Share the tour tab. Use **Next** to move between roles. Each stop selects the relevant organization. **Reset example** starts again. The tour runs locally in each viewer’s tab, so ask everyone to follow the presenter.
 
-The analyst's response is a planning choice. It never changes a scan, a finding or the historical charts. The [project evidence proposal](./upstream.md) uses actual repository samples to test identity matching. The fictional workspace uses invented packages to avoid implying a real project should be abandoned.
+## Minutes 0–2 · Set the scene
+
+> We have 21 days to address a finding in International payments. A major upgrade takes eight weeks. A supplier can provide a temporary fix. As we go, tell us where your team would make a different decision or ask for more evidence.
+
+Explain that the screens are proposals with fictional data. The current viewer is available separately under **Launch Tool**. Save layout suggestions until the group has agreed what the person needs to decide.
+
+## Minutes 2–12 · Two minutes per role
+
+**1. Senior Management · [J8](./journeys.md#j8)**
+
+Ask why five verified fixes reduced open findings by only four. On the same applications, eight opening findings plus one new finding minus five fixes leaves four. Archive missed its June scan and is excluded from both months. Would the group accept that comparison?
+
+**2. Estate Lead · [J11](./journeys.md#j11)**
+
+In Payments / Cross-border, set **Business work** to 18 and leave **Team days** at 20. Two days remain for a three-day patch. Who can move a business commitment or supply the missing day?
+
+**3. Risk Analyst · [J17](./journeys.md#j17)**
+
+Under **Portfolio response**, try **Plan exit**. A release line has lost support. A wider project health assessment is less certain. What would justify paying for maintenance instead of migrating? Which evidence would you verify first?
+
+**4. Application Owner · [J12](./journeys.md#j12)**
+
+For International payments, switch **Test a plan** between **Major upgrade** and **Bridge**. The bridge is a temporary patch. It fits the calendar but still needs that extra engineer-day. Who owns the later migration, and when will they revisit it?
+
+**5. Shared Remediation Lead · [J15](./journeys.md#j15)**
+
+Compare each supplier’s eligible applications with observed installations. Commercial A has one verified adoption among three eligible applications. What would prove the other two teams have deployed a fix?
+
+## Minutes 12–17 · Test one requirement
+
+Pick the point where the team disagreed most. Open its journey above and follow the story link. Read the acceptance test aloud. Ask someone to give a counterexample.
+
+For example, [S34](./stories.md#j12) checks whether an option can meet a deadline. [S31](./stories.md#j11) checks staffing. Should an option display both answers together? Use the [measurement rules](./metrics.md) or [data gaps](./data-gaps.md) if the discussion turns to evidence.
+
+## Minutes 17–20 · Record the decision {#feedback}
+
+Copy the block below into your meeting notes. Read it back and agree who will follow up. If the group disagrees, record the alternatives and what evidence would settle the question.
+
+```text
+Role and journey / story ID
+What we observed
+What should happen instead, and why
+Example input and expected result
+Agreed change or open question
+Follow-up owner and review date
+```
+
+**Example · P3 / J12 / S34.** With 21 days left, a seven-day patch needs three engineer-days and the team has two. Show “Fits deadline, short one engineer-day.” The estate lead will check whether another team can help before the next planning meeting.
+
+[Leave a comment on draft PR #106](https://github.com/finos-osera/risk-navigator/pull/106#issuecomment-new) or give your notes to the facilitator. The PR is public. Use fictional examples and omit private identifiers, customer data and commercial terms. The tour does not submit feedback.
+
+## Optional follow-ups
+
+- [Check competing patch claims](./decision.mdx) if providers overlap or compatibility is uncertain.
+- [Inspect the upstream evidence](./upstream.md) for real sample matches and the proposed inventory integration.
+- [Review the current schema](./schema.md) and [pipeline](./pipeline.md) with engineers before changing the data contract.

@@ -223,3 +223,17 @@ footer {
     display: none;
   }
 }
+#tour {
+  background: #e2f5f2;
+  border-left: 5px solid #147865;
+}
+#tour p {
+  margin: 10px 0 6px;
+}
+#tour button:last-child {
+  background: #075879;
+  color: white;
+}
+#tour a {
+  font-weight: 700;
+}

@@ -5,17 +5,27 @@ sidebar_label: Start here
 hide_table_of_contents: true
 ---
 
-**Working group draft · #105 · Review only**
+**FINOS OSERA · Working group draft · Review only**
 
-# Did our patching reduce risk?
+# Start here: reviewing Risk Navigator
 
-Five applications have verified fixes. Open findings fell by only four. Three teams still depend on patched versions of older releases. Should the firm buy more support or fund a migration?
+We’re deciding how Risk Navigator should help teams choose a fix and prove it reduced risk. This site lets you test the proposed workflows against the way your firm works, before we change the product.
+
+**Start with one decision.** International payments has 21 days to fix a vulnerability. An upgrade takes 56 days. A temporary patch takes a week, but the team has just two days of engineering time free. Who can make room for the fix, and who owns the later migration?
 
 <div className="reviewPaths">
-<a href="/estate/"><small>01 / Try the design</small><strong>Explore the estate →</strong>Follow a decision across five connected workspaces and two sample snapshots.</a>
-<a href="/docs/product/personas"><small>02 / Review the spec</small><strong>Choose your role →</strong>Trace five personas to 17 journeys and 51 testable stories.</a>
-<a href="/docs/product/upstream"><small>03 / Assess the supplier</small><strong>Support or exit? →</strong>See how OSS Project Risk evidence could inform an inventory decision.</a>
+<a href="/estate/?tour=1"><small>Explore on your own · 5 min</small><strong>Start the guided tour →</strong>Follow the same case through five roles. Each stop gives you one action and one question.</a>
+<a href="/docs/product/concepts"><small>Lead a group · 20 min</small><strong>Run a team review →</strong>Use the agenda, discussion prompts and feedback template to agree on one change.</a>
+<a href="/docs/product/personas"><small>Check your role</small><strong>Find your decisions →</strong>See who sets the deadline, who delivers the fix and where responsibility changes hands.</a>
 </div>
+
+## What am I looking at?
+
+- **The existing product.** [Launch Tool](https://risknav.osera.finos.org/tools/risk-navigator.html) opens the current viewer. The [schema](./schema.md) describes the data it reads. The [pipeline](./pipeline.md) shows where that data comes from.
+- **The proposal.** The <a href="/estate/">interactive estate</a> uses fictional applications, suppliers and scans. You can experiment without changing real data. The [metrics](./metrics.md) and [data gaps](./data-gaps.md) describe what it would take to make those views reliable.
+- **The review record.** A [persona](./personas.md) describes who decides. A [journey](./journeys.md) traces the steps. A [story](./stories.md) states one need and how to test it. For example, follow the [application owner](./personas.md#p3) through [J12](./journeys.md#j12) to [S34](./stories.md#j12) and check whether the comparison treats a short-term patch fairly.
+
+Use the sidebar as a reference. You can review a single decision without reading all 51 stories.
 
 ## Follow the decision
 
@@ -27,12 +37,9 @@ Five applications have verified fixes. Open findings fell by only four. Three te
 | [P3 Application Owner / Engineer](./personas.md#p3) | Can we safely upgrade in time or should we bridge the gap? | [J12 · options](./journeys.md#j12) |
 | [P4 Shared Remediation Lead](./personas.md#p4) | Who can supply the fix and which teams still need to deploy it? | [J13 · rollout](./journeys.md#j13) |
 
-## Review in ten minutes
+## What feedback helps?
 
-1. Follow the [design walkthrough](./concepts.md) from the executive view to International payments. Change the capacity budget and compare the migration and patch.
-2. Check the [measurement rules](./metrics.md). Which evidence would justify closing the immediate finding? Who owns the remaining lifecycle risk?
-3. Compare the [current viewer](https://risknav.osera.finos.org/tools/risk-navigator.html) with the proposal. Trace a [story](./stories.md) through the [existing schema](./schema.md), [pipeline](./pipeline.md) and [missing data](./data-gaps.md).
-4. Comment on [draft PR #106](https://github.com/finos-osera/risk-navigator/pull/106) with the journey and story ID, responsible person, decision you would change and evidence you would require. Use synthetic examples only.
+[Share one example](./concepts.md#feedback) of a missing decision, an incorrect assumption or a handoff that works differently at your firm. Include what you would expect the tool to show. Keep customer, system and supplier details fictional.
 
 ## From review to implementation
 
