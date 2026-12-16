@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Patch decision example</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f6fa;color:#12344a;font:15px/1.45 system-ui,sans-serif}
+header,main,footer{padding:18px 22px}header{background:#052d47;color:white;border-radius:12px 12px 0 0}
+small{font-size:12px;text-transform:uppercase;letter-spacing:.09em;font-weight:700;color:#126357}header small{color:#7fe5d0}
+h2{margin:4px 0;font-size:22px}select,button{font:inherit;color:inherit;border:1px solid #8da6b5;background:white;border-radius:6px;padding:7px;max-width:100%}
+button{cursor:pointer}label{display:block;font-weight:600;margin:0 0 8px}input{accent-color:#006c65}
+section{display:grid;grid-template-columns:1fr 1fr;gap:10px}article{padding:12px;background:white;border-radius:8px;border-left:4px solid #7992a2}
+article b{display:block}article:first-child{border-color:#158379}
+p{margin:10px 0}footer{background:#dff5ef;border-radius:0 0 12px 12px}
+@media(max-width:510px){section{grid-template-columns:1fr}header,main,footer{padding:14px}}
+</style>
+<header><small>Payments · synthetic case · 21 days left</small><h2>example-core &nbsp; 2.4.1 → <span id="target"></span></h2>Advisories X and Y &nbsp; / &nbsp; 3 applications on 2.4.x</header>
+<main>
+<label>Upstream evidence &nbsp;
+<select id="path"><option value="blocked">3.0.0 · runtime change takes 8 weeks</option><option value="open">3.0.0 · migration fits deadline</option><option value="end">No qualifying release observed</option><option value="unknown">Release data incomplete</option></select></label>
+<p id="reason"></p>
+<label><input id="enabled" type="checkbox" checked> Include supplier A in coverage checks</label>
+<section>
+<article><b>Commercial A · 2.4.2-a</b>X · exact 2.4.1 mapping<br>Signed bulletin, 2 days old · licensed</article>
+<article><b>Commercial B · 2.4.3-b</b>Y · baseline unconfirmed<br>Release notes, 5 days old · terms unknown</article>
+<article><b>OSERA · 2.4.2-community</b>Y · candidate, applicability unknown<br>Release set, 1 day old · review terms</article>
+<article><b>Internal build · planned</b>X + Y · no released artifact<br>Team plan, 7 days old · access pending</article>
+</section>
+<p>Offers are assessed separately. Do not combine competing builds without evidence. Support end dates are unknown for all four.</p>
+</main>
+<footer aria-live="polite"><small>Proposed next step</small><h2 id="result"></h2><div id="action"></div></footer>
+<script>
+const get=id=>document.getElementById(id);
+const options={
+ blocked:['3.0.0','The target addresses both findings but misses the deadline. Keep the migration planned and assess a bridge on 2.4.x.'],
+ open:['3.0.0','Both findings have an upstream path within the deadline. Test the change and rescan after deployment.'],
+ end:['?','No qualifying target in this snapshot under current policy. Future support remains unknown. Check the release line with suppliers.'],
+ unknown:['?','Missing release history prevents a dead-end decision. Confirm coverage before estimating demand.']
+};
+function render(){
+ const path=get('path').value, active=get('enabled').checked;
+ const remaining=active?'Y':'X and Y';
+ get('target').textContent=options[path][0];
+ get('reason').textContent=options[path][1];
+ get('result').textContent=path==='open'?'Test upstream 3.0.0':path==='unknown'?'Refresh release evidence':'Investigate coverage for '+remaining;
+ get('action').textContent=(active?'A maps X to this baseline. ':'A is excluded. ')+'B and OSERA need source compatibility checks. '+(path==='open'?'No nearby request suggested.':path==='unknown'?'Hold the request.':'If still needed, preview a request for '+remaining+' on 2.4.1 without project names or supplier terms.');
+}
+document.addEventListener('change',render);render();
+</script>
+</html>

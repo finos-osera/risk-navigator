@@ -1,0 +1,123 @@
+---
+title: Seven remediation journeys
+---
+
+A firm can follow one finding from discovery to verification. Enter at the decision you own. Each **Today** paragraph describes the reviewed implementation. The flows, handoffs and completion tests describe the proposed experience, including work done outside Risk Navigator.
+
+| Start with a question | Decision owner | Continue to |
+|---|---|---|
+| [J1 · Can we trust this inventory?](#j1) | P4 Platform lead | [J2](#j2) |
+| [J2 · What matters here?](#j2) | P2 Risk analyst | [J3](#j3) or [J4](#j4) |
+| [J3 · Can one change help many teams?](#j3) | P4 Platform lead | [J4](#j4) or [J5](#j5) |
+| [J4 · What do I change?](#j4) | P3 Application engineer | [J7](#j7) or [J5](#j5) |
+| [J5 · Do we need a closer fix?](#j5) | P3 Application engineer | [J4](#j4) or [J6](#j6) |
+| [J6 · Who can supply it?](#j6) | P4 Platform lead | [J4](#j4) or [J2](#j2) |
+| [J7 · Did exposure fall?](#j7) | P1 Estate lead | Close or [reopen](#j2) |
+
+:::tip Try one case in the current viewer
+Choose **OSERA Demo Data (Example)**, open **Libraries** and search for `snakeyaml`. The synthetic snapshot records version `1.33`, 24 transitive consumers and a major upgrade classification. Would you change a shared parent first? Start at [J3](#j3), then try [J5](#j5) if the migration would miss your deadline. The counts describe this fixture only.
+:::
+
+## J1 · Onboard and validate inventory {#j1}
+
+[Stories S01–S03 and acceptance tests](./stories.md#j1)
+
+**P4 Platform lead** → Select snapshot → Check coverage → Release a scoped baseline to **P2 Risk analyst**
+
+**Today.** The dataset selector changes the inventory. Open **About** for source and limitations, then compare **Dashboard** project counts with the expected scope. The **FINOS Deep SBOM Demo** illustrates dependency paths. The broader **FINOS GitHub Org Snapshot** includes partial repository evidence. Neither establishes production deployment.
+
+**Proposed.** At first use, walk through one sample decision before switching to firm data. On every refresh, show collection date, included projects, missing scans and dependency depth beside the expected inventory.
+
+**Done when** P2 can name the scope and exclusions. If a critical application is missing, P4 assigns a rescan and marks its exposure unknown. Other teams can proceed with explicitly limited coverage.
+
+## J2 · Scope and prioritize {#j2}
+
+[Stories S04–S06 and acceptance tests](./stories.md#j2)
+
+**P2 Risk analyst** → Select estate → Explain urgency → Route work to **P4** or **P3**
+
+**Today.** Use **Project Group** or **Project Reference**, then inspect **CVE list** and **Top fixes**. **KEV only** selects known exploited vulnerabilities. **EPSS Min** filters by exploitation probability. **CVSS Min** filters findings while **Policy CVSS Threshold** affects target assessment. A below-threshold target can still carry findings.
+
+**Proposed.** Show technical severity alongside the firm's priority and the reasons for any change in order. For example, a firm may bring an internet-facing application forward while another prioritizes a payment service. Keep the underlying asset labels private. Ask P1 to resolve competing deadlines.
+
+**Done when** each selected item has a rationale, scope and recipient. Route shared exposure to [J3](#j3) and local work to [J4](#j4). Flag missing business tags for review instead of assigning low priority.
+
+## J3 · Plan a shared upgrade {#j3}
+
+[Stories S07–S09 and acceptance tests](./stories.md#j3)
+
+**P4 Platform lead** → Identify common parent → Compare affected projects → Agree a pilot with **P3**
+
+**Today.** Inspect **Amplifiers** for common parents and **Frameworks** for related libraries. Cross-check affected consumers in **Projects** and direct versus transitive use in **Libraries**. A shared finding can occur on more than one path into a project.
+
+**Proposed.** Compare the projects each candidate change could help, counting overlapping projects once. Identify paths that will remain and name the teams responsible for them. Select a representative project for a compatibility test.
+
+**Done when** P3 receives a parent or framework target, test scope and expected residual exposure. If the graph is incomplete, request better evidence through [J1](#j1). If the common upgrade is too disruptive, evaluate a [closer fix](#j5).
+
+## J4 · Fix an application {#j4}
+
+[Stories S10–S12 and acceptance tests](./stories.md#j4)
+
+**P3 Application engineer** → Trace the dependency → Prepare a change → Test → Send evidence to **P2**
+
+**Today.** Select a project and inspect **Project CVE Remediation Plan**. Check the version chain in **Libraries**. For an eligible direct Maven dependency, use **Add to upgrade recipes** and inspect the OpenRewrite YAML or impact prompt. An unknown relationship blocks direct recipe generation.
+
+**Proposed.** Carry the project, advisory and chosen target into the team's development workflow. For transitive use, change the owning parent where possible. For other ecosystems, provide the coordinates and rationale for a manual change. An agent may prepare the change under the engineer's permissions.
+
+**Done when** the team records the resolved dependency tree, test result and rollout evidence for [J7](#j7). If tests fail, capture the incompatibility and reassess [J3](#j3) or [J5](#j5). Generating a recipe alone leaves the finding open.
+
+## J5 · Decide whether a nearby patch is needed {#j5}
+
+[Stories S13–S15 and acceptance tests](./stories.md#j5)
+
+**P3 Application engineer** → Compare release paths → Check feasibility with **P4** → Upgrade or investigate supply
+
+**Today.** Check **Dead-ends**, the version chain and **Backpatch landscape**. Use **Backpatch Priority Calculator** and the library simulation to examine potential benefit. The viewer distinguishes a major-only route from a latest observed release that still needs a fix. Neither establishes a maintainer's future commitments.
+
+**Proposed.** A nearby patch addresses the relevant advisory while keeping the application close enough to its current release to meet testing and rollout constraints. Ask what the team can actually deploy by the deadline.
+
+| Evidence | Next decision |
+|---|---|
+| A target addresses the advisory and fits the change window | [Test the upgrade](#j4). |
+| A fixed release exists but even a minor hop forces costly changes | Record the blocker and migration timeline. [Look for a bridge](#j6) while preserving the migration plan. |
+| No suitable release appears in the snapshot | Check feed age, upstream support dates and published commitments. If the line is unsupported or the deadline is at risk, [seek coverage](#j6). |
+| The latest known release is affected and no fix is known | Ask about a new fix. A backport would need an existing fix to adapt. |
+| Version evidence is incomplete | Keep support status unknown and [refresh evidence](#j1). |
+
+**Done when** P4 can explain why this line needs help, which advisories matter and when the team must act. Record confirmed end of support separately from an unsuccessful search.
+
+## J6 · Compare sources and request coverage {#j6}
+
+[Stories S16–S18 and acceptance tests](./stories.md#j6)
+
+**P4 Platform lead** → Check applicable offers → Identify gaps → Hand a candidate to **P3** or a request to **P1**
+
+**Today.** Under **Patch inventory**, use **Manage sources** to import supplemental provider catalogs by file or HTTPS. Hiding an enabled feed retains its contribution to coverage. Disabling it removes that contribution. Compare **Browse patches** with estate opportunities. A published target without source-version evidence needs review.
+
+**Proposed.** Compare upstream, OSERA, internal builds and multiple commercial suppliers on the same installed version and advisory set. For each offer, inspect applicability, provenance, companion artifacts, contract access, delivery date and remaining support. Ask suppliers to confirm uncertain claims. Keep prices and entitlements internal.
+
+| Illustrative evidence for two advisories | Action |
+|---|---|
+| Supplier A explicitly covers the installed version for one advisory | Test that candidate and retain the second gap. |
+| Supplier B lists both fixes on a related line | Obtain compatibility evidence before counting either fix. |
+| Another provider has scheduled work | Check the promised date. Keep the need open until delivery and verification. |
+
+**If a gap remains**, open **Draft patch request** from the library, review remaining advisories, save and download through **Request drafts**. Today the export is a local OSERA-format draft. Review free text for sensitive details. A firm representative must separately approve and route a request through the chosen provider's channel.
+
+**Done when** every advisory has a test candidate or a named follow-up with a review date. P1 prioritizes outstanding demand for the firm. If no supplier can deliver, return to [J2](#j2) for a risk decision. A download provides no supplier acknowledgment.
+
+## J7 · Verify and report {#j7}
+
+[Stories S19–S21 and acceptance tests](./stories.md#j7)
+
+**P3 Application engineer** → Supply rollout evidence → **P2 Risk analyst** reconciles findings → **P1 Estate lead** reviews residual risk
+
+**Today.** Refresh inventory through the data pipeline. In **Patch inventory**, inspect exact target observations, remaining findings and applications still eligible. A target can be observed in one application while others still need it. The viewer alone cannot prove deployment.
+
+**Proposed.** Compare like-for-like scopes before and after rollout. Separate verified remediation, outstanding findings, explicit exceptions and lost scan coverage. Show which changes came from new advisories or a policy change. Provide a summary with a path back to individual evidence.
+
+**Done when** P1 can explain the change and identify the owner and next review date for each unresolved item. Send missing projects to [J1](#j1) and residual exposure to [J2](#j2). Never count a project that disappeared from inventory as fixed.
+
+---
+
+**Implementation references** · [Viewer](https://github.com/finos-osera/risk-navigator/blob/55768355cb6aea93ce8ebad0f9e967d748ea68d9/tool/risk-navigator.html) · [Demo inventory](https://github.com/finos-osera/risk-navigator/blob/55768355cb6aea93ce8ebad0f9e967d748ea68d9/data/finos-sample-platform.json) · [Provider feeds](https://github.com/finos-osera/risk-navigator/blob/55768355cb6aea93ce8ebad0f9e967d748ea68d9/docs/patch-feeds.md) · [Request drafts](https://github.com/finos-osera/risk-navigator/blob/55768355cb6aea93ce8ebad0f9e967d748ea68d9/docs/osera-request-cart.md)

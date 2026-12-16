@@ -58,6 +58,7 @@ export default function Home() {
                 amplifier upgrades, and OpenRewrite-ready upgrade bundles.
               </p>
               <div className="rn-cta">
+                <Link className="rn-btn rn-primary" to="/docs/product/review">Explore the draft journeys</Link>
                 <a className="rn-btn rn-primary" href={publicToolUrl}>Launch the tool</a>
                 <Link className="rn-btn rn-primary" to="/docs/home">Read the docs</Link>
                 <Link className="rn-btn rn-ghost" to="/docs/spec">Review the spec</Link>
