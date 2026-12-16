@@ -1,4 +1,4 @@
-// One finding per app at most. Both snapshots cover every row except Archive in June.
+// Rows track the main finding per application. International payments has a second June finding. Both snapshots cover every row except Archive in June.
 const records = [
   // application, division, area, parent, May open, June status, eligible route, days left
   [
@@ -32,7 +32,7 @@ const records = [
     0,
   ],
   [
-    "Direct debit",
+    "Direct debit portal",
     "Payments",
     "Domestic",
     "Ledger",
@@ -45,7 +45,16 @@ const records = [
   ["Quotes", "Markets", "Equities", "Ledger", 1, "patched", "Commercial B", 0],
   ["Trading", "Markets", "Equities", "Gateway", 1, "open", "OSERA", -3],
   ["Market data", "Markets", "Rates", "Ledger", 1, "upgraded", "", 0],
-  ["Pricing", "Markets", "Rates", "Gateway", 1, "open", "Commercial A", 12],
+  [
+    "Pricing developer tool",
+    "Markets",
+    "Rates",
+    "Ledger",
+    1,
+    "open",
+    "Commercial A",
+    63,
+  ],
   ["Archive", "Markets", "Rates", "Ledger", 1, "unknown", "", 0],
 ];
 const apps = records.map(
@@ -62,17 +71,17 @@ const apps = records.map(
   }),
 );
 const roles = [
-  "Senior Management",
-  "Estate Lead",
-  "Risk Analyst",
-  "Application Owner",
-  "Shared Remediation",
+  "P1 Senior Management",
+  "P2 Application Portfolio Owner",
+  "P3 Risk Analyst",
+  "P5 Application Engineer",
+  "P4 Shared Remediation Lead",
 ];
 const titles = [
-  "What changed across the estate?",
-  "Where should we spend the next sprint?",
+  "Where does leadership need to intervene?",
+  "Which applications need action first?",
   "Where is exposure concentrated?",
-  "What can we safely change?",
+  "Which dependency should I fix first?",
   "Which fixes reached consumers?",
 ];
 const $ = (id) => document.getElementById(id);
@@ -97,7 +106,7 @@ let selected = 0,
   stance = "Review support";
 const names = ["executive", "estate", "risk", "application", "shared"];
 const pkg = (a) => (a.parent === "Gateway" ? "example-core" : "example-codec");
-const severity = (a) => (a.parent === "Gateway" ? "Critical" : "High");
+const severity = (a) => (a.parent === "Gateway" ? "Critical" : "Medium");
 const due = (a) =>
   !open(a) ? "—" : a.days < 0 ? `${-a.days}d overdue` : `${a.days}d left`;
 const link = (a) => `<button data-app="${a.id}">${a.name} ↗</button>`;
@@ -107,12 +116,125 @@ const line = (label, n, total, color = "") =>
   `<div class="line"><span>${label}</span><div class="track"><div class="fill ${color}" style="width:${total ? (100 * n) / total : 0}%"></div></div><b>${n} / ${total}</b></div>`;
 const table = (headers, rows) =>
   `<div class="scroll"><table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+
+// Classification belongs to the application, not the package or advisory.
+const profiles = {
+  "International payments": ["Payments", "PII", "Internal"],
+  "FX settlement": ["Payments", "Internal"],
+  "Domestic transfers": ["Payments", "PII", "Internal"],
+  "Direct debit portal": ["Payments", "PII", "Internet-facing"],
+  "Card clearing": ["Payments", "Internal"],
+  Quotes: ["Internal"],
+  Trading: ["Internal", "Trading"],
+  "Market data": ["Internal"],
+  "Pricing developer tool": ["Internal", "Developer tool"],
+};
+const tags = (a) => profiles[a.name] || ["Unknown"];
+function reason(a) {
+  if (!known(a)) return "Refresh inventory";
+  if (!open(a)) return "Verified";
+  if (severity(a) === "Critical") return "Critical severity";
+  const t = tags(a);
+  if (
+    $("policy").value === "context" &&
+    t.includes("Internet-facing") &&
+    (t.includes("Payments") || t.includes("PII"))
+  )
+    return "Public payments or PII";
+  return "";
+}
+const urgent = (a) => open(a) && Boolean(reason(a));
+const overdue = (a) => open(a) && a.days < 0;
+const order = (a, b) =>
+  Number(overdue(b)) - Number(overdue(a)) ||
+  Number(urgent(b)) - Number(urgent(a)) ||
+  a.days - b.days;
+const ranked = (rows) => rows.filter(open).sort(order);
+const extra = (a) => a.name === "International payments" && open(a);
+const finding = (a) => (a.parent === "Gateway" ? "CRIT-01" : "MED-02");
+const action = (a) =>
+  overdue(a)
+    ? "Escalate now · both routes late"
+    : a.days >= 56
+      ? "Plan major upgrade"
+      : a.days >= 7
+        ? "Test " + a.route + " bridge"
+        : "Escalate deadline";
+function queue(rows) {
+  const list = ranked(rows);
+  if (!list.length)
+    return "<p>No open findings observed. Check missing scans before closing the review.</p>";
+  return table(
+    [
+      "Application / team",
+      "Business context",
+      "Open findings",
+      "Priority / reason",
+      "Due",
+      "Next action",
+    ],
+    list.map((a) => [
+      link(a) + "<br>" + a.area,
+      tags(a).join(" · "),
+      finding(a) + " · " + severity(a) + (extra(a) ? "<br>LOW-03 · Low" : ""),
+      urgent(a) ? "<b>Urgent</b> · " + reason(a) : "Routine · " + severity(a),
+      due(a),
+      action(a) + (extra(a) ? "<br>Also upgrade example-utils" : ""),
+    ]),
+  );
+}
+function organizations(rows) {
+  const top = unique(rows.map((a) => a.division)).length > 1;
+  const group = (a) => (top ? a.division : branch(a));
+  const groups = unique(rows.map(group))
+    .map((name) => {
+      const r = rows.filter((a) => group(a) === name);
+      return {
+        name,
+        r,
+        urgentCount: count(r, urgent),
+        late: count(r, overdue),
+        scanned: count(r, known),
+      };
+    })
+    .sort((a, b) => b.urgentCount - a.urgentCount || b.late - a.late);
+  return table(
+    [
+      "Portfolio",
+      "Urgent apps",
+      "Overdue",
+      "Exposed / scanned",
+      "Missing",
+      "First intervention",
+    ],
+    groups.map(({ name, r, urgentCount, late, scanned }) => {
+      const first = ranked(r)[0];
+      return [
+        `<button data-group="${name}">${name} →</button>`,
+        urgentCount,
+        late,
+        scanned
+          ? count(r, open) +
+            " / " +
+            scanned +
+            " (" +
+            Math.round((100 * count(r, open)) / scanned) +
+            "%)"
+          : "N/A",
+        r.length - scanned,
+        first
+          ? first.name + " · " + due(first) + " · " + action(first)
+          : "Check coverage",
+      ];
+    }),
+  );
+}
 function movement(rows) {
   const matched = rows.filter(known);
   return {
     before: count(matched, (a) => a.prior),
-    added: count(matched, (a) => !a.prior && open(a)),
-    after: count(rows, open),
+    added: count(matched, (a) => !a.prior && open(a)) + count(rows, extra),
+    after: count(rows, open) + count(rows, extra),
     patched: count(rows, (a) => a.status === "patched"),
     upgraded: count(rows, (a) => a.status === "upgraded"),
     missing: rows.length - matched.length,
@@ -126,18 +248,24 @@ function suppliers(rows) {
         return line(route, count(group, fixed), group.length, "good");
       })
       .join("") +
-    "<small>Observed patch / eligible applications per route. Each baseline has one route in this example. 0 / 0 means no eligible applications.</small>"
+    "<small>Observed patch / eligible applications per route. Each campaign baseline has one route. LOW-03 has a direct upgrade outside these campaigns. 0 / 0 means no eligible applications.</small>"
   );
 }
 function executive(rows, m) {
-  return `<div class="columns"><section><h2>Exposure movement</h2>
- ${line("May open", m.before, rows.length - m.missing)}
- ${line("New", m.added, rows.length - m.missing, "warn")}
- ${line("Upgrades", m.upgraded, rows.length - m.missing, "good")}
- ${line("Patches", m.patched, rows.length - m.missing, "good")}
- ${line("June open", m.after, rows.length - m.missing)}
+  const first = ranked(rows)[0];
+  return `<section><h2>Exposure by organization</h2>
+ <p>${count(rows, open)} exposed applications among ${count(rows, known)} assessed (${count(rows, known) ? Math.round((100 * count(rows, open)) / count(rows, known)) + "%" : "N/A"}) · ${m.after} findings · ${unique(rows.flatMap((a) => (open(a) ? [finding(a), ...(extra(a) ? ["LOW-03"] : [])] : []))).length} distinct advisories. Ranked by urgent applications, then overdue work.</p>
+ ${organizations(rows)}
+ ${first ? `<div class="note"><strong>First action · ${first.division} / ${first.area}</strong><br>${link(first)} · ${finding(first)} · ${due(first)}. ${overdue(first) ? "Request a recovery plan today." : "Confirm a delivery plan before the deadline."} Ask the portfolio owner for verified deployment evidence.</div>` : ""}
+ <small>Urgent counts follow the selected policy. Missed deadlines stay visible. <a href="/docs/product/context">How priority works →</a></small></section>
+ <div class="columns"><section><h2>Exposure movement</h2>
+ ${line("May open", m.before, rows.length - m.missing + count(rows, extra))}
+ ${line("New", m.added, rows.length - m.missing + count(rows, extra), "warn")}
+ ${line("Upgrades", m.upgraded, rows.length - m.missing + count(rows, extra), "good")}
+ ${line("Patches", m.patched, rows.length - m.missing + count(rows, extra), "good")}
+ ${line("June open", m.after, rows.length - m.missing + count(rows, extra))}
  <div class="note">${m.before} + ${m.added} − ${m.upgraded} − ${m.patched} = <b>${m.after} open</b> across matched apps.</div>
- <p>${m.missing} missing scan(s) excluded from both periods. Exposure counts use one advisory per affected application.</p>${button(1, "Inspect portfolios")}</section>
+ <p>${m.missing} missing scan(s) excluded from both periods. Each application can have multiple findings. The denominator counts distinct application and advisory pairs seen across both periods.</p>${button(1, "Inspect portfolios")}</section>
  <section><h2>Supplemental patch adoption</h2>${suppliers(rows)}
  <h3>What still needs investment?</h3><p>${m.patched} patched applications still depend on an older release. ${count(rows, (a) => known(a) && a.parent === "Gateway" && a.status !== "upgraded")} use the old Gateway chain with a maintenance concern. These groups can overlap.</p>
  ${button(4, "Review rollout")} ${button(2, "Review OSS signals")}</section></div>`;
@@ -147,22 +275,24 @@ function estate(rows) {
   const groups = unique(
     rows.map((a) => (divisions.length > 1 ? a.division : branch(a))),
   );
-  return `<div class="columns"><section><h2>Open findings by organization</h2>${groups
-    .map((g) => {
-      const r = rows.filter((a) => a.division === g || branch(a) === g);
-      return (
-        line(g, count(r, open), count(r, known), "warn") +
-        `<small>${count(r, (a) => open(a) && severity(a) === "Critical")} critical · ${count(r, (a) => !known(a))} unassessed · ${3 * count(r, open)} estimated bridge days</small>`
-      );
-    })
-    .join("")}<p>Use Organization to narrow the inventory below.</p></section>
+  return `<section><h2>Assign remediation work</h2><p>Overdue first, then urgency and due date. Open an application to compare dependency changes. Team names follow the area in this example.</p>${queue(rows)}</section>
+ <div class="columns"><section><h2>Exposed applications by organization</h2>${groups
+   .map((g) => {
+     const r = rows.filter((a) => a.division === g || branch(a) === g);
+     return (
+       line(g, count(r, open), count(r, known), "warn") +
+       `<small>${count(r, (a) => open(a) && severity(a) === "Critical")} critical · ${count(r, (a) => !known(a))} unassessed · ${3 * count(r, open)} estimated bridge days</small>`
+     );
+   })
+   .join("")}<p>Use Organization to narrow the inventory below.</p></section>
  <section><h2>Sprint capacity</h2><label>Team days <input id="capacity" type="number" min="0" max="365" value="${capacity}"></label>
  <label>Business work <input id="reserved" type="number" min="0" max="365" value="${reserved}"></label>
  <div class="note" id="budget" aria-live="polite"></div><small>Allow 3 engineer-days per bridge versus 40 per migration. Check calendar deadlines individually.</small></section></div>
- <section><h2>Application inventory · earliest deadlines first</h2>${table(
+ <section><h2>Full inventory · earliest deadlines first</h2>${table(
    [
      "Application",
      "Area",
+     "Context",
      "Dependency path",
      "June",
      "Deadline",
@@ -173,7 +303,11 @@ function estate(rows) {
      .map((a) => [
        link(a),
        a.area,
-       a.parent + " → " + pkg(a),
+       tags(a).join(" · "),
+       a.parent +
+         " → " +
+         pkg(a) +
+         (extra(a) ? " · example-utils (direct)" : ""),
        open(a) ? severity(a) : a.status,
        due(a),
        a.route || "—",
@@ -198,14 +332,17 @@ function risk(rows) {
      ];
    }),
  )}
- <p>Count each application once per path group. Evaluate a shared parent upgrade before asking every owner to change the transitive library.</p>
+ <p>Count each application once per shared path group. Direct example-utils upgrades are outside these groups. Evaluate a shared parent upgrade before asking every owner to change the transitive library.</p>
  ${button(4, "Coordinate shared work")}</section>
- <div class="columns"><section><h2>Urgency under policy A</h2><p>Critical findings have 30 calendar days and high findings have 60 from detection. Escalate overdue work today.</p>
+ <div class="columns"><section><h2>Policy rationale</h2><p>Critical findings are urgent. Business context also elevates Medium findings on internet-facing applications handling payments or PII. Deadlines are existing obligations.</p>
  ${
    rows
      .filter(open)
-     .sort((a, b) => a.days - b.days)
-     .map((a) => `<p>${link(a)} · ${due(a)}</p>`)
+     .sort(order)
+     .map(
+       (a) =>
+         `<p>${link(a)} · ${finding(a)} · ${reason(a) || "Routine"} · ${due(a)}</p>`,
+     )
      .join("") || "No open obligations observed."
  }</section>
  <section><h2>OSS project outlook</h2><p><b>example-core</b> · confirmed package match, 20 May. The project scorecard shows one active maintainer, down from four last year. Governance evidence is incomplete. This triggers review. Separately, a maintainer notice confirms the end of 2.x support.</p>
@@ -217,6 +354,34 @@ function application(rows) {
   const a = rows.find((r) => r.id === selected) || rows[0];
   selected = a.id;
   return `<section><label>Application<select id="app">${rows.map((r) => `<option value="${r.id}" ${r === a ? "selected" : ""}>${r.name}</option>`).join("")}</select></label>
+ <p>${tags(a).join(" · ")}</p>
+ ${
+   open(a)
+     ? `<h2>Ranked changes · ${a.name}</h2>${table(
+         ["Priority", "Finding", "Dependency", "Deadline", "Plan"],
+         [
+           [
+             urgent(a) ? "Urgent · " + reason(a) : "Routine",
+             finding(a) + " · " + severity(a),
+             a.parent + " → " + pkg(a),
+             due(a),
+             action(a),
+           ],
+           ...(extra(a)
+             ? [
+                 [
+                   "Routine",
+                   "LOW-03 · Low",
+                   "example-utils 1.1 (direct)",
+                   "75d left",
+                   "Upgrade to 1.2 · 1 engineer-day",
+                 ],
+               ]
+             : []),
+         ],
+       )}<p>Compare options below for ${finding(a)}. ${extra(a) ? "The separate direct upgrade remains open after this fix." : ""}</p>`
+     : ""
+ }
  <h2>${a.name} → ${a.parent} → ${pkg(a)} ${!known(a) ? "unknown" : a.status === "upgraded" ? "3.0" : a.status === "patched" ? "2.4.1 + fix" : "2.4.1"}</h2>
  <p>${branch(a)} · ${!known(a) ? "June scan missing. Recollect inventory before closing." : open(a) ? severity(a) + " · " + due(a) : "Verified resolution via " + (a.route || "upgrade") + "."} May finding: ${a.prior ? "open" : "absent"}.</p>
  <p>${!known(a) ? "Confirm package identity." : a.parent === "Ledger" ? "Unconfirmed project identity. Verify the repository before relying on its scorecard." : a.status === "upgraded" ? "The old-line notice no longer applies." : "2.x has lost upstream maintenance. Analyst response: " + stance + "."}</p></section>
@@ -246,7 +411,7 @@ function application(rows) {
  <div id="verdict" class="note" aria-live="polite"></div>
  <small>The scenario changes no observed totals. Only a later scan can verify closure.</small></section>`
      : a.status === "patched"
-       ? "<section><h2>Keep the migration open</h2>Application owner to review replacement or paid maintenance by 30 June. Verify exact release support before renewal.</section>"
+       ? "<section><h2>Keep the migration open</h2>Application engineer to review replacement or paid maintenance by 30 June. Verify exact release support before renewal.</section>"
        : ""
  }
  ${button(1, "Check capacity")} ${button(4, "Inspect provider adoption")}`;
@@ -308,13 +473,12 @@ function update(rows) {
 const guided = new URLSearchParams(location.search).get("tour") === "1";
 const steps = [
   {
-    task: "Compare May and June. Five verified fixes and one new finding took us from eight to four. Archive missed its scan.",
-    ask: "Would you accept this reduction without seeing which applications were excluded?",
+    task: "Compare urgent applications with missed deadlines. Switch between Business context and Severity only, then restore Business context.",
+    ask: "Which portfolio has the most urgent work, and which case needs escalation today?",
   },
   {
-    task: "Set Business work to 18 and leave Team days at 20. Press Tab to see what fits. International payments needs three engineer-days for a temporary patch.",
+    task: "Compare MED-02 on Direct debit portal and Pricing developer tool. Then choose Payments / Cross-border and set Business work to 18 of 20 days. The bridge needs three days.",
     ask: "Who can free up the missing day before the deadline?",
-    scope: branch(apps[0]),
   },
   {
     task: "Under Portfolio response, try Plan exit. The older release lost support. The evidence about the whole project is less certain.",
@@ -344,7 +508,7 @@ function showStep(page) {
 function updateTourPrompt(page) {
   const step = steps[page];
   const offPath =
-    $("scope").value !== (step.scope || "Enterprise") ||
+    (page !== 1 && $("scope").value !== (step.scope || "Enterprise")) ||
     (page === 3 && selected !== 0);
   $("tourPrompt").innerHTML = offPath
     ? '<p>You’re exploring a different example. <button id="resume">Return to this step</button></p>'
@@ -377,10 +541,10 @@ function render() {
   const m = movement(rows);
   const page = currentPage();
   $("title").textContent = titles[page];
-  $("tabs").innerHTML = roles
+  $("tabs").innerHTML = [0, 1, 2, 4, 3]
     .map(
-      (role, i) =>
-        `<button data-page="${i}" aria-pressed="${i === page}">${role}</button>`,
+      (i) =>
+        `<button data-page="${i}" aria-pressed="${i === page}">${roles[i]}</button>`,
     )
     .join("");
   $("summary").innerHTML = [
@@ -390,7 +554,11 @@ function render() {
       m.patched + m.upgraded,
       m.patched + " patches · " + m.upgraded + " upgrades",
     ],
-    ["Overdue", count(rows, (a) => open(a) && a.days < 0), "Policy A · June"],
+    [
+      "Urgent applications",
+      count(rows, urgent),
+      count(rows, overdue) + " overdue · June",
+    ],
     [
       "Scanned",
       count(rows, known) + " / " + rows.length,
@@ -429,13 +597,20 @@ function render() {
   }
 }
 $("scope").onchange = render;
+$("policy").onchange = render;
 $("reset").onclick = () => {
   location.hash = "executive";
   location.reload();
 };
 let followingApp = false;
 document.addEventListener("click", (event) => {
-  const { app, page } = event.target.dataset;
+  const { app, page, group } = event.target.dataset;
+  if (group !== undefined) {
+    $("scope").value = group;
+    followingApp = true;
+    location.hash = "estate";
+    return;
+  }
   if (app !== undefined) {
     selected = Number(app);
     followingApp = true;

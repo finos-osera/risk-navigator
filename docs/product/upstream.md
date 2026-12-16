@@ -36,7 +36,7 @@ Start with **all observed dependencies in the authorized portfolio**, including 
 
 ## Decision review
 
-The **Risk Analyst** opens a review with evidence and a reason. The **Shared Remediation Lead** checks supply and shared alternatives. The **Application Owner / Engineer** tests feasibility. The **Estate Lead** records the decision, funding, owner and review date. For enterprise-wide commitments, **Senior Management** approves the strategy and sees affected critical services, outstanding commitments and progress.
+The **Risk Analyst** opens a review with evidence and a reason. The **Shared Remediation Lead** checks supply and shared alternatives. The **Application Engineer** tests feasibility. The **Application Portfolio Owner** records the decision, funding, owner and review date. For enterprise-wide commitments, **Senior Management** approves the strategy and sees affected critical services, outstanding commitments and progress.
 
 | Choice | Evidence the reviewer needs | Follow-up |
 |---|---|---|

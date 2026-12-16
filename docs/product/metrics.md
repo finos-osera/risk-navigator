@@ -8,7 +8,9 @@ The [current schema](./schema.md) supports counts of observed projects, packages
 
 ## Reading the estate report · J8 and J9 {#estate}
 
-**P5 Senior Management** sees the trend, the affected business services, the uncertainty and the decision needed. **P1 Estate Lead** can open the same period and filter from firm to division, team, application and finding. Preserve the dates, evidence level, policy and filters at every step.
+Start with [application context](./context.md). Rank organizations by urgent applications and show overdue cases, exposed share and unassessed assets alongside each count.
+
+**P1 Senior Management** sees the trend, the affected business services, the uncertainty and the decision needed. **P2 Application Portfolio Owner** can open the same period and filter from firm to division, team, application and finding. Preserve the dates, evidence level, policy and filters at every step.
 
 | Measure | Count once per | Interpretation |
 |---|---|---|
@@ -36,7 +38,7 @@ Use daily observations where available and the last valid observation at each re
 
 ### Reconcile every movement {#movement}
 
-**P2 Risk Analyst** matches stable finding keys between cutoffs. Retain a finding across version changes while the advisory still applies. Compare the observed urgent population using mutually exclusive reasons for every entry and exit.
+**P3 Risk Analyst** matches stable finding keys between cutoffs. Retain a finding across version changes while the advisory still applies. Compare the observed urgent population using mutually exclusive reasons for every entry and exit.
 
 | Example movement over one month | Signed count | Evidence to inspect |
 |---|---:|---|
@@ -59,11 +61,11 @@ First reconcile identity corrections and boundary changes, then scan availabilit
 
 | Decision | Proposed rule |
 |---|---|
-| P2 · What needs action first? | Record severity, known exploitation, exploit probability and observation date, reachability, external exposure, business impact and control evidence. Show the rule and inputs behind each priority. Missing context stays unknown. |
-| P3 Application Owner / Engineer · When is it due? | Apply the firm's versioned deadline rule to its stated trigger, such as first detection or advisory publication. Store the original deadline, revised deadline, approval and expiry. Use the firm's calendar and time zone. Separate overdue, due within the planning window, later and missing deadline. |
-| P1 · Are teams meeting obligations? | For the cohort originally due in the period, divide the count verified closed on time by the total obligations due. Include still-open obligations. Report approved deferrals separately and retain the original clock across ownership changes. |
+| P3 · What needs action first? | Record severity, known exploitation, exploit probability and observation date, reachability, external exposure, business impact and control evidence. Show the rule and inputs behind each priority. Missing context stays unknown. |
+| P5 Application Engineer · When is it due? | Apply the firm's versioned deadline rule to its stated trigger, such as first detection or advisory publication. Store the original deadline, revised deadline, approval and expiry. Use the firm's calendar and time zone. Separate overdue, due within the planning window, later and missing deadline. |
+| P2 · Are teams meeting obligations? | For the cohort originally due in the period, divide the count verified closed on time by the total obligations due. Include still-open obligations. Report approved deferrals separately and retain the original clock across ownership changes. |
 | P4 Shared Remediation Lead · Can we fit the work? | Estimate low, likely and high person-days per change, including shared engineering once and local testing and rollout per team. Compare demand due in the window with staffed days less leave, operations and committed business delivery. Show shortfall by team and skill. |
-| P5 · What trade-off requires approval? | Compare scenarios for protected delivery, additional staff or deferred commitments. Show deadlines missed, affected services, change windows and residual exposure under each. |
+| P1 · What trade-off requires approval? | Compare scenarios for protected delivery, additional staff or deferred commitments. Show deadlines missed, affected services, change windows and residual exposure under each. |
 
 **Capacity test.** A team has 60 staffed days, 10 reserved for operations and 35 committed to business delivery. A shared upgrade needs eight days plus three application tests at four days each. The team needs 20 days and has 15. Escalate the five-day shortfall. Starting a change five days earlier only helps if capacity and release windows exist then. Unknown estimates stay visible as unestimated work.
 

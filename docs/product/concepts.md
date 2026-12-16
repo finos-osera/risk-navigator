@@ -25,19 +25,19 @@ Explain that the screens are proposals with fictional data. The current viewer i
 
 **1. Senior Management · [J8](./journeys.md#j8)**
 
-Ask why five verified fixes reduced open findings by only four. On the same applications, eight opening findings plus one new finding minus five fixes leaves four. Archive missed its June scan and is excluded from both months. Would the group accept that comparison?
+Ask which organization needs direction first. Payments has two urgent applications. Markets has one urgent and overdue application. Decide which intervention cannot wait. On comparable applications, eight opening findings plus two new findings minus five fixes leaves five findings across four applications. Archive missed its June scan and is excluded from both months. Would the group accept that comparison?
 
-**2. Estate Lead · [J11](./journeys.md#j11)**
+**2. Application Portfolio Owner · [J9](./journeys.md#j9)**
 
-In Payments / Cross-border, set **Business work** to 18 and leave **Team days** at 20. Two days remain for a three-day patch. Who can move a business commitment or supply the missing day?
+Start with the ranked queue. Compare the public Direct debit portal and the internal Pricing developer tool under the same Medium advisory. Narrow Organization to Payments / Cross-border and set **Business work** to 18 and leave **Team days** at 20. Two days remain for a three-day patch. Who can move a business commitment or supply the missing day?
 
 **3. Risk Analyst · [J17](./journeys.md#j17)**
 
 Under **Portfolio response**, try **Plan exit**. A release line has lost support. A wider project health assessment is less certain. What would justify paying for maintenance instead of migrating? Which evidence would you verify first?
 
-**4. Application Owner · [J12](./journeys.md#j12)**
+**4. Application Engineer · [J12](./journeys.md#j12)**
 
-For International payments, switch **Test a plan** between **Major upgrade** and **Bridge**. The bridge is a temporary patch. It fits the calendar but still needs that extra engineer-day. Who owns the later migration, and when will they revisit it?
+For International payments, identify the urgent dependency and the separate routine upgrade. Then switch **Test a plan** between **Major upgrade** and **Bridge**. The bridge is a temporary patch. It fits the calendar but still needs that extra engineer-day. Who owns the later migration, and when will they revisit it?
 
 **5. Shared Remediation Lead · [J15](./journeys.md#j15)**
 
@@ -62,7 +62,7 @@ Agreed change or open question
 Follow-up owner and review date
 ```
 
-**Example · P3 / J12 / S34.** With 21 days left, a seven-day patch needs three engineer-days and the team has two. Show “Fits deadline, short one engineer-day.” The estate lead will check whether another team can help before the next planning meeting.
+**Example · P5 / J12 / S34.** With 21 days left, a seven-day patch needs three engineer-days and the team has two. Show “Fits deadline, short one engineer-day.” The portfolio owner will check whether another team can help before the next planning meeting.
 
 [Leave a comment on draft PR #106](https://github.com/finos-osera/risk-navigator/pull/106#issuecomment-new) or give your notes to the facilitator. The PR is public. Use fictional examples and omit private identifiers, customer data and commercial terms. The tour does not submit feedback.
 

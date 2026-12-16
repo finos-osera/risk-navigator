@@ -9,6 +9,7 @@ module.exports = {
         "product/review",
         "product/concepts",
         "product/personas",
+        "product/context",
         "product/journeys",
         "product/stories",
         "product/requirements",
