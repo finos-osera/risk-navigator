@@ -17,6 +17,23 @@ The [viewer](https://github.com/finos-osera/risk-navigator/blob/5576835/tool/ris
 | J6 · S16–18 | Patch inventory, Request drafts | Which enabled sources contributed, which assertions are uncertain and what can leave the firm? |
 | J7 · S19–21 | Adopted view and snapshot evidence | Did a change fix the finding or did the application drop out of scope? |
 
+## New decisions to test
+
+| Journey | Acceptance checks | Required evidence |
+|---|---|---|
+| [J8 · Executive trends](./journeys.md#j8) | [S22–24](./stories.md#j8) | Comparable scopes, targets and uncertainty |
+| [J9 · Ownership](./journeys.md#j9) | [S25–27](./stories.md#j9) | Dated hierarchy, stable app IDs and unmatched inventory |
+| [J10 · Urgency](./journeys.md#j10) | [S28–30](./stories.md#j10) | Policy version, start event, deadline and exception |
+| [J11 · Capacity](./journeys.md#j11) | [S31–33](./stories.md#j11) | Staff effort, elapsed time and committed work |
+| [J12 · Options](./journeys.md#j12) | [S34–36](./stories.md#j12) | Release, compatibility, effort, test and change risk |
+| [J13 · Rollout](./journeys.md#j13) | [S37–39](./stories.md#j13) | Target cohorts and observed deployments |
+| [J14 · Movement](./journeys.md#j14) | [S40–42](./stories.md#j14) | Matched findings and reasons for change |
+| [J15 · Suppliers](./journeys.md#j15) | [S43–45](./stories.md#j15) | Entitlements and attributable benefit |
+| [J16 · Lifecycle](./journeys.md#j16) | [S46–48](./stories.md#j16) | Support horizon and migration owner |
+| [J17 · Project outlook](./journeys.md#j17) | [S49–51](./stories.md#j17) | Package mapping, confidence and decision history |
+
+Review the [measurement rules](./metrics.md) and [data gaps](./data-gaps.md) before agreeing to an acceptance test.
+
 ## Enterprise parking lot
 
 The first six needs come from [#105](https://github.com/finos-osera/risk-navigator/issues/105). The review checks are proposed. None selects a database or requires the hosted demo to change.

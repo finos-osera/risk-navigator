@@ -1,44 +1,41 @@
 ---
-title: Risk Navigator product review
+title: Risk Navigator product specification
 hide_title: true
 sidebar_label: Start here
 hide_table_of_contents: true
 ---
 
-**Working draft · #105 · Review only**
+**Working group draft · #105 · Review only**
 
-# Which fix can we actually adopt?
+# Did our patching reduce risk?
 
-A team has three weeks to address a finding. The next qualifying release needs a runtime migration that takes two months. Which teams share the problem, who can supply a closer fix, and how will we know it worked?
+Five applications have verified fixes. Open findings fell by only four. Three teams still depend on patched versions of older releases. Should the firm buy more support or fund a migration?
 
 <div className="reviewPaths">
-<a href="/docs/product/decision"><small>01 / Try the prototype</small><strong>Compare patch options →</strong>Change the upgrade constraint or available evidence.</a>
-<a href="/docs/product/journeys"><small>02 / Walk the workflow</small><strong>Follow one finding →</strong>Trace a decision through seven journeys and 21 stories.</a>
-<a href="/docs/product/schema"><small>03 / Check the facts</small><strong>Inspect today’s schema →</strong>Follow one project through the published JSON.</a>
+<a href="/estate/"><small>01 / Try the design</small><strong>Explore the estate →</strong>Follow a decision across five connected workspaces and two sample snapshots.</a>
+<a href="/docs/product/personas"><small>02 / Review the spec</small><strong>Choose your role →</strong>Trace five personas to 17 journeys and 51 testable stories.</a>
+<a href="/docs/product/upstream"><small>03 / Assess the supplier</small><strong>Support or exit? →</strong>See how OSS Project Risk evidence could inform an inventory decision.</a>
 </div>
 
-## Four people to design for
+## Follow the decision
 
-These are hypotheses about decisions. One person can wear several hats. A delegated agent acts within the same scope as its human sponsor.
-
-| Persona and trigger | Decision and handoff | Review first |
+| Responsibility | What the person needs to decide | Start with |
 |---|---|---|
-| **P1 Estate lead** · investment review | Fund shared work or accept a delay. Ask for evidence that exposure fell within a comparable scope. | [S05](./stories.md#j2) · [S20](./stories.md#j7) |
-| **P2 Risk analyst** · new advisory | Identify affected applications, apply firm policy and give owners the reason for urgency. | [S04](./stories.md#j2) · [S13](./stories.md#j5) |
-| **P3 Application engineer** · assigned finding | Choose a practical change, explain a blocked migration and verify the deployed result. | [S10](./stories.md#j4) · [S14](./stories.md#j5) · [S19](./stories.md#j7) |
-| **P4 Platform lead** · repeated demand | Check inventory, coordinate shared upgrades and obtain coverage from an appropriate supplier. | [S02](./stories.md#j1) · [S07](./stories.md#j3) · [S16](./stories.md#j6) |
+| [P5 Senior Management](./personas.md#p5) | Is exposure falling and which investments deserve renewal? | [J8 · trends](./journeys.md#j8) |
+| [P1 Estate Lead](./personas.md#p1) | Which portfolio needs capacity before a deadline? | [J9 · ownership](./journeys.md#j9) |
+| [P2 Risk Analyst](./personas.md#p2) | Where do shared dependencies concentrate risk and who must act? | [J10 · urgency](./journeys.md#j10) |
+| [P3 Application Owner / Engineer](./personas.md#p3) | Can we safely upgrade in time or should we bridge the gap? | [J12 · options](./journeys.md#j12) |
+| [P4 Shared Remediation Lead](./personas.md#p4) | Who can supply the fix and which teams still need to deploy it? | [J13 · rollout](./journeys.md#j13) |
 
-Test the consolidation with your firm. Does someone else have authority to request a commercial patch, approve its evidence or represent the firm at OSERA? Identify the handoff before adding a persona.
+## Review in ten minutes
 
-## How to review in ten minutes
+1. Follow the [design walkthrough](./concepts.md) from the executive view to International payments. Change the capacity budget and compare the migration and patch.
+2. Check the [measurement rules](./metrics.md). Which evidence would justify closing the immediate finding? Who owns the remaining lifecycle risk?
+3. Compare the [current viewer](https://risknav.osera.finos.org/tools/risk-navigator.html) with the proposal. Trace a [story](./stories.md) through the [existing schema](./schema.md), [pipeline](./pipeline.md) and [missing data](./data-gaps.md).
+4. Comment on [draft PR #106](https://github.com/finos-osera/risk-navigator/pull/106) with the journey and story ID, responsible person, decision you would change and evidence you would require. Use synthetic examples only.
 
-1. Open the [current viewer](https://risknav.osera.finos.org/tools/risk-navigator.html) with the sample dataset. Try the SnakeYAML walkthrough in [J1–J7](./journeys.md). Note the first place you lose context.
-2. Compare that route with the [decision prototype](./decision.mdx). Try a major upgrade, a dead end and incomplete evidence. Which claims would your team trust?
-3. Pick a [story and acceptance test](./stories.md). Check its assumptions against the [pipeline](./pipeline.md), [schema](./schema.md) and [enterprise requirements](./requirements.md).
-4. Comment on [#105](https://github.com/finos-osera/risk-navigator/issues/105) with the journey and story ID, who owns it, what would change your choice and the result you expect. Use synthetic details only.
+## From review to implementation
 
-## How to use the specification
+The [kickoff](https://github.com/finos-osera/risk-navigator/issues/91#issuecomment-7783318489) and [follow-up](https://github.com/finos-osera/risk-navigator/issues/105) establish the initial scope. [Revision 5576835](https://github.com/finos-osera/risk-navigator/tree/5576835) anchors descriptions of current behavior. Personas, tests, metrics and designs are proposals. The [OSS integration](./upstream.md) considers how Risk Navigator would consume project evidence. The separate tool still needs its own discovery exercise.
 
-The [kickoff and transcript](https://github.com/finos-osera/risk-navigator/issues/91#issuecomment-7783318489) describe firm needs. [Source revision 5576835](https://github.com/finos-osera/risk-navigator/tree/5576835) establishes current behavior. Story tests, priorities and the mockup are proposals. OSS Project Risk is a separate workstream.
-
-For a future implementation, select one story, agree the example inputs and expected result, identify missing fields, then turn the acceptance check into a fixture and a UI test. Keep the story ID with both. Update the current-state description only after the behavior ships.
+Select one story, agree the example inputs and expected result, identify missing fields, then turn the acceptance check into a fixture and a UI test. Keep the story ID with both. Update the current-state description after the behavior ships.
