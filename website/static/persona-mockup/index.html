@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>Risk Navigator persona mockup</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--soft:light-dark(#e9f6fb,#143948);--ink:light-dark(#16222e,#e6edf5);--muted:light-dark(#51606b,#a5b1bd);--line:light-dark(#d5dfe6,#2f3d4b);--blue:light-dark(#00719f,#4fc5e8);--on:light-dark(#fff,#06202c);--risk:light-dark(#b42318,#ff8a82);--good:light-dark(#1a7540,#52d186);--warn:light-dark(#945300,#f8b84e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1120px;margin:auto}
+header{background:#00253f;color:#fff;padding-top:18px}
+#flag{position:sticky;top:env(safe-area-inset-top,0px);z-index:1;background:#00b5e2;color:#00253f;font-weight:700;font-size:14px;text-align:center;padding-block:6px}
+body::before{content:'';position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:#00b5e2;z-index:1}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+.brand{font:800 24px/1.1 Montserrat,system-ui,sans-serif;margin:0 0 4px}
+header small{font-size:14px;color:#b9dcea}
+label{display:block;font-weight:600;font-size:14px}
+select,input,textarea{display:block;width:100%;font:16px/1.4 Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--muted);border-radius:6px;padding:10px;min-height:44px;margin-top:4px}
+header select{min-width:270px}
+nav{display:flex;overflow-x:auto;gap:4px;margin-top:16px}
+nav button{flex:none;background:none;border:0;border-bottom:4px solid transparent;color:#d5eaf3;border-radius:0;padding:10px 12px}
+nav button[aria-current=page]{border-color:#00b5e2;color:#fff}
+button{font:600 15px/1.2 Inter,system-ui,sans-serif;min-height:44px;padding:10px 16px;border-radius:6px;border:1px solid var(--blue);background:none;color:var(--blue);cursor:pointer}
+button.main{background:var(--blue);color:var(--on)}
+button.link{border:0;padding:0}
+h1:focus-visible{outline:0!important}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid #00b5e2;outline-offset:2px}
+main{padding-block:28px 100px}
+h1{font:800 clamp(28px,4vw,38px)/1.08 Montserrat,system-ui,sans-serif;margin:0 0 8px;text-wrap:balance;outline:0}
+h2{font:700 21px/1.2 Montserrat,system-ui,sans-serif;margin:32px 0 8px}
+p{margin:0 0 12px;max-width:68ch}
+.muted{color:var(--muted);font-size:15px}
+.counts{display:flex;flex-wrap:wrap;gap:8px 32px;margin:20px 0 8px}
+.counts b{font:800 32px/1 Montserrat,system-ui,sans-serif;margin-right:8px}
+ul{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
+li{border-bottom:1px solid var(--line);padding:18px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 24px;align-items:center}
+li h3{font-size:18px;line-height:1.3;margin:0}
+li p{margin:4px 0 0}
+.tag{display:inline-block;font-size:14px;font-weight:600}
+.risk{color:var(--risk)}.good{color:var(--good)}.warn{color:var(--warn)}
+.opt{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto}
+.track{position:relative;height:18px;background:var(--soft);border-radius:3px}
+.track i{position:absolute;inset:0 auto 0 0;background:var(--blue);border-radius:3px}
+.track i.late{background:var(--risk)}
+.track u{position:absolute;top:-6px;bottom:-6px;width:3px;background:var(--ink)}
+.time{font-size:14px;margin-top:8px}
+.note{background:var(--soft);padding:14px 16px;border-radius:6px;margin:16px 0}
+.note p:last-child{margin:0}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:820px;margin-top:16px}
+.wide{grid-column:1/-1}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+#toast{position:fixed;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));max-width:620px;margin:auto;background:#00253f;color:#fff;border:1px solid #4fc5e8;padding:10px 16px;border-radius:8px;display:flex;gap:16px;align-items:center;justify-content:space-between}
+#toast button{color:#8fe0f7;border-color:#8fe0f7}
+@media(max-width:720px){.opt{grid-template-columns:minmax(0,1fr)}form{grid-template-columns:minmax(0,1fr)}header label{width:100%}}
+@media(max-width:480px){li{grid-template-columns:minmax(0,1fr)}li>button,li>.acts{justify-self:start}}
+</style>
+</head>
+<body>
+<div id="flag" class="band">Mockup with fictional data. Nothing is saved or sent.</div>
+<header class="band"><div class="in">
+<div class="top"><div><p class="brand">Risk Navigator</p><small>A proposal for discussion, not an agreed design</small></div>
+<label>Persona<select id="persona"></select></label></div>
+<nav id="tabs" aria-label="Views"></nav></div></header>
+<main class="band"><div class="in" id="view"></div></main>
+<div id="toast" role="status" hidden><span></span><button data-act="undo">Undo</button></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const APP='International payments';
+const ALL=['Dashboard','Libraries','Patch inventory','Request drafts','Top fixes','Backpatch Priority Calculator','Backpatch landscape','Amplifiers','Frameworks','Dead-ends','Projects','CVE list','Project CVE Remediation Plan'];
+const P={
+ p5:['Application Engineer',['My fixes','Project CVE Remediation Plan','Libraries','OpenRewrite cart']],
+ p3:['Risk Analyst',['Reviews','CVE list','Projects','Dead-ends','Backpatch landscape']],
+ p4:['Shared Remediation Lead',['Shared guidance','Top fixes','Amplifiers','Frameworks','Patch inventory','Request drafts','Backpatch Priority Calculator']],
+ p2:['Application Portfolio Owner',['Application queue','Dashboard','Projects','Project CVE Remediation Plan']],
+ p1:['Senior Management',['Exposure by organisation','Dashboard']],
+ all:['All views',['My fixes','Reviews','Shared guidance',...ALL]]};
+// d = elapsed days until the option is live in production
+const F=[
+ {id:'upload',adv:'HIGH-04',sev:'High',pkg:'example-upload',v:'2.3.1',due:9,path:'Direct dependency',why:'Reachable from the public payments portal',
+  opts:[{t:'Upgrade to 4.0.0',k:'Major upgrade',d:42,src:'Upstream release'},{t:'Backport 2.3.1-p1',k:'Nearby patch',d:12,src:'Community provider. Fix inferred from release diffs, not confirmed by the maintainer',weak:1}]},
+ {id:'xml',adv:'HIGH-07',sev:'High',pkg:'example-xml',v:'1.8.0',due:12,path:'Through example-gateway 5.1',why:'Policy: High severity on a service handling personal data',
+  opts:[{t:'Not affected on 1.8',k:'Maintainer statement',na:1,src:'Upstream maintainer: the vulnerable parser was added in 2.0'},{t:'Upgrade to 2.4.0',k:'Major upgrade',d:30,src:'Upstream release'}]},
+ {id:'core',adv:'CRIT-01',sev:'Critical',pkg:'example-core',v:'2.5.4',due:21,path:'Through example-gateway 5.1',why:'Known to be exploited',
+  opts:[{t:'Backport 2.5.4-p1',k:'Nearby patch',d:7,src:'Community provider. Fix confirmed by the upstream maintainer'},{t:'Upgrade to 6.0.2',k:'Major upgrade',d:56,src:'Upstream release'}]},
+ {id:'codec',adv:'MED-02',sev:'Medium',pkg:'example-codec',v:'2.4.1',due:35,path:'Direct dependency',why:'Policy: Medium severity on a service processing payments',
+  opts:[{t:'Upgrade to 2.6.0',k:'Minor upgrade',d:3,src:'Upstream release'}]},
+ {id:'log',adv:'LOW-11',sev:'Low',pkg:'example-log',v:'3.1.2',due:60,path:'Direct dependency',why:'Routine',
+  opts:[{t:'Upgrade to 3.1.5',k:'Patch upgrade',d:1,src:'Upstream release'}]}];
+const TYPES={config:'Configuration mitigation',code:'Vulnerable code removed',patch:'Internal patch',parent:'Different parent upgraded',replace:'Dependency replaced'};
+const MIT=['config','code'];
+const SHARE={team:'My team',firm:'Everyone in the firm',osera:'The firm and OSERA'};
+const fresh=()=>({persona:'p5',tab:'My fixes',f:null,form:null,ask:null,note:'',st:{},recs:[
+ {id:1,f:'core',app:'Card settlement',type:'config',what:'Turned off external entity resolution in the parser factory',ev:'Regression test and scanner justification',share:'firm',s:'recommended',checked:'Replayed the exploit against a test instance; external entities are no longer resolved',applies:'Only if you do not import XML that relies on external DTDs'},
+ {id:2,f:'codec',app:'Merchant onboarding',type:'config',what:'Disabled the legacy decoder with codec.legacy=false',ev:'Integration test on the staging environment',share:'firm',s:'proposed'}]});
+let S=fresh(),prev=null;
+const fd=id=>F.find(f=>f.id===id);
+const mine=id=>S.recs.filter(r=>r.f===id&&r.app===APP).at(-1);
+// Only a rescan makes a finding fixed; only a confirmed review makes it mitigated.
+const current=id=>{const r=mine(id);return r?.s==='returned'&&S.st[id]?undefined:r;};
+const status=f=>{const s=S.st[f.id],r=current(f.id);
+ if(s?.s==='fixed')return['fixed','Fixed, confirmed by rescan','good'];
+ if(s?.s==='na')return['na','Not affected, upstream statement','good'];
+ if(r&&MIT.includes(r.type)&&['verified','recommended'].includes(r.s))return['mit','Mitigated, review due '+r.due,'warn'];
+ if(r?.s==='returned')return['open','Open, remediation sent back','risk'];
+ if(r)return['open',MIT.includes(r.type)?'Open, waiting for Risk Analyst review':'Open, waiting for rescan','warn'];
+ if(s?.s==='plan')return['open','Open, planned: '+s.t,''];
+ return['open','Open',''];};
+const li=(body,act)=>`<li><div>${body}</div>${act||''}</li>`;
+const btn=(act,arg,label,main)=>`<button data-act="${act}" data-arg="${esc(arg)}"${main?' class="main"':''}>${label}</button>`;
+const head=(t,s)=>`<h1 tabindex="-1">${t}</h1><p>${s}</p>`;
+
+function queue(){
+ const n={open:0,mit:0,fixed:0,na:0};F.forEach(f=>n[status(f)[0]]++);
+ const rank=f=>(status(f)[0]==='open'?0:1000)+f.due;
+ return head(APP+': what to fix first','Ordered by deadline. Try example-upload: no option meets its deadline, so record your own remediation, then switch persona to Risk Analyst to review it.')
+ +`<div class="counts">${[['open','open'],['mit','mitigated'],['fixed','fixed'],['na','not affected']].map(([k,l])=>`<span><b>${n[k]}</b>${l}</span>`).join('')}</div><ul>`
+ +[...F].sort((a,b)=>rank(a)-rank(b)).map(f=>{const s=status(f),b=best(f);
+  return li(`<h3>${f.pkg} ${f.v}</h3><p><span class="${/High|Crit/.test(f.sev)?'risk ':''}tag">${f.sev}</span> · ${f.adv} · due in ${f.due} days · ${f.why}</p><p class="muted">${s[0]==='open'&&s[1]==='Open'?(b?'Best option: '+b:'<span class="risk tag">No option meets the deadline</span>'):`<span class="tag ${s[2]}">${esc(s[1])}</span>`}</p>`,btn('open',f.id,'Compare options'));}).join('')+'</ul>';
+}
+const shared=f=>S.recs.filter(r=>r.f===f.id&&r.app!==APP&&['verified','recommended'].includes(r.s)).sort((a,b)=>(b.s==='recommended')-(a.s==='recommended'));
+function best(f){
+ if(f.opts.some(o=>o.na))return'accept the maintainer’s not affected statement';
+ const o=f.opts.filter(o=>o.d<=f.due).sort((a,b)=>a.d-b.d)[0];
+ return o?`${o.t.toLowerCase()}, ${o.d} day${o.d>1?'s':''}`:shared(f).length?'reuse a confirmed mitigation':'';
+}
+function bar(f,d){const max=Math.max(f.due,...f.opts.map(o=>o.d||0))*1.08,late=d>f.due;
+ return `<div><div class="track"><i class="${late?'late':''}" style="width:${d/max*100}%"></i><u style="left:${f.due/max*100}%"></u></div><div class="time ${late?'risk':''}">${d} day${d>1?'s':''}${late?`, misses the deadline by ${d-f.due}`:', meets the deadline'}</div></div>`;}
+function finding(f){
+ const s=status(f),r=current(f.id),open=s[0]==='open',plan=S.st[f.id]?.s==='plan',scan=open&&(plan||(r&&!MIT.includes(r.type)&&r.s!=='returned'));
+ const free=open&&!plan&&(!r||r.s==='returned');
+ let h=`<button class="link" data-act="back">← My fixes</button>`+head(`${f.pkg} ${f.v}`,`<span class="risk tag">${f.sev}</span> · ${f.adv} · due in ${f.due} days · ${f.path} · ${f.why}`)
+ +`<div class="note"><p><b class="${s[2]}">${esc(s[1])}</b></p>${r?`<p>${TYPES[r.type]}: ${esc(r.what)}</p>`:''}${r?.s==='returned'?`<p><b>Risk Analyst’s reason:</b> ${esc(r.note)}</p>`:''}${r?.checked?`<p><b>What the Risk Analyst checked:</b> ${esc(r.checked)}</p>`:''}${s[0]==='mit'?'<p>The scanner still reports this version, so the finding stays visible and does not count as fixed.</p>':''}${scan?btn('rescan',f.id,'Simulate deploy and rescan',1):''}</div>`
+ +`<h2>Ways to resolve</h2><p class="muted">Bars show days until the change is live. The upright line is the deadline.</p><ul>`
+ +f.opts.map((o,i)=>`<li class="opt"><div><h3>${o.t}</h3><p>${o.k}</p><p class="${o.weak?'warn':'muted'}">${o.src}</p></div>${o.na?'<div class="time good">No change needed</div>':bar(f,o.d)}${free?btn(o.na?'na':'plan',f.id+':'+i,o.na?'Accept statement':'Plan this'):'<span></span>'}</li>`).join('')
+ +shared(f).map(x=>`<li class="opt"><div><h3>${esc(x.what)}</h3><p>${TYPES[x.type]}, a mitigation and not a fix</p><p class="tag ${x.s==='recommended'?'good':'warn'}">${x.s==='recommended'?'Recommended to other teams':`Worked for ${esc(x.app)}, not general guidance`}</p>${x.applies?`<p><b>Applies:</b> ${esc(x.applies)}</p>`:''}<p class="muted">Checked: ${esc(x.checked)}</p></div><div class="time">Needs a review for your application</div>${free?btn('reuse',f.id+':'+x.id,'Reuse this'):'<span></span>'}</li>`).join('')+'</ul>';
+ if(free)h+=S.form?form(f):r?`<h2>Answer the review</h2><p>Your earlier text is kept, so you only change what was asked for.</p>${btn('form',f.id,'Revise and resubmit',1)}`:`<h2>Solved it another way?</h2><p>Record what you did so it can be reviewed and reused by other teams.</p>${btn('form',f.id,'Record what we did',1)}`;
+ return h;
+}
+const day=n=>{const d=new Date();d.setDate(d.getDate()+n);return[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-');};
+function form(f){const v=S.form;
+ return `<h2>Record what we did</h2><form id="rec">
+ <label>Type<select id="type">${Object.entries(TYPES).map(([k,l])=>`<option value="${k}"${v.type===k?' selected':''}>${l}</option>`).join('')}</select></label>
+ <label id="dueBox"${MIT.includes(v.type)?'':' hidden'}>Review again on<input id="due" type="date" required min="${day(0)}"${MIT.includes(v.type)?'':' disabled'} value="${esc(v.due)}"></label>
+ <label class="wide">What was done<textarea id="what" rows="3" required maxlength="400">${esc(v.what)}</textarea></label>
+ <label class="wide">Evidence<input id="ev" required maxlength="200" value="${esc(v.ev)}"></label>
+ <label class="wide">Share with<select id="share">${Object.entries(SHARE).map(([k,l])=>`<option value="${k}"${v.share===k?' selected':''}>${l}</option>`).join('')}</select></label>
+ <div class="wide" id="hint">${hint(f)}</div>
+ <div class="wide acts"><button class="main" id="send">${MIT.includes(v.type)?'Submit for review':'Save remediation'}</button><button type="button" data-act="cancel">Cancel</button></div></form>`;}
+function hint(f){const v=S.form;return `<p class="muted">${MIT.includes(v.type)?'A Risk Analyst must confirm this. It will then show as mitigated, not fixed.':'A rescan can confirm this one as fixed.'}</p>`
+ +(v.share==='osera'?`<div class="note"><p><b>What would leave the firm:</b> ${f.pkg} ${f.v}, ${f.adv}, the type and what was done.</p><p><b>What stays inside:</b> application name, team and evidence. A Shared Remediation Lead checks the text first.</p></div>`:'');}
+const ASK={
+ return:['Why are you sending it back?',r=>`${r.app} will see this reason on the finding.`,'Send back with reason','returned','note',r=>`Sent back to ${r.app} with your reason.`],
+ verify:['What did you check?',r=>r.share==='team'?'The team and the Shared Remediation Lead will see your answer.':'Teams that reuse this mitigation will see your answer.','Confirm mitigation','verified','checked',r=>r.share==='team'?'Confirmed for '+r.app+'. It is not shared with other teams.':'Confirmed. Other teams with this finding can now see it.'],
+ recommend:['When does this apply?',()=>'Teams see this before they reuse it. Say when it does not fit, too.','Recommend to other teams','recommended','applies',()=>'Recommended. Teams with this finding see it first.']};
+const ask=r=>{const a=ASK[S.ask.act];return `<form id="dec"><label class="wide">${a[0]}<textarea id="note" rows="3" required maxlength="400">${esc(S.note)}</textarea></label><p class="wide muted">${esc(a[1](r))}</p><div class="wide acts"><button class="main">${a[2]}</button><button type="button" data-act="keep">Cancel</button></div></form>`;};
+function records(p3){
+ const rows=S.recs.filter(r=>p3?r.s==='proposed'&&MIT.includes(r.type):['verified','recommended'].includes(r.s));
+ return head(p3?'Remediations to review':'Guidance other teams can reuse',p3?'Confirm that each mitigation removes the risk. Once confirmed, the teams it is shared with can see it.':'These worked for one team. Recommend the ones that suit others, and say when they apply. Each team still needs its own review before its finding changes.')
+ +(rows.length?'<ul>'+rows.map(r=>{const f=fd(r.f);return li(`<h3>${esc(r.what)}</h3><p>${TYPES[r.type]} for ${f.adv} in ${f.pkg} ${f.v}</p><p class="muted">From ${esc(r.app)} · Evidence: ${esc(r.ev)} · Share with: ${SHARE[r.share]}</p>${r.note&&p3?`<p class="muted">Resubmitted after you asked: ${esc(r.note)}</p>`:''}${r.checked?`<p><b>Checked:</b> ${esc(r.checked)}</p>`:''}${r.applies?`<p><b>Applies:</b> ${esc(r.applies)}</p>`:''}${S.ask?.id==r.id?ask(r):''}`,
+  S.ask?.id==r.id?'':p3?`<div class="acts">${btn('verify',r.id,'Confirm',1)}${btn('return',r.id,'Send back')}</div>`:r.s==='recommended'?'<span class="tag good">Recommended</span>':r.share==='team'?'<span class="muted">Shared with own team only</span>':btn('recommend',r.id,'Recommend to other teams',1));}).join('')+'</ul>'
+ :`<div class="note"><p>Nothing to review. Record a mitigation as an Application Engineer and it will appear here.</p></div>`);
+}
+const stub=t=>head(t,ALL.includes(t)||t==='OpenRewrite cart'?'This view exists in Risk Navigator today and would stay as it is. The persona only decides whether its tab is shown.':'This would be a new landing page for this persona. It needs ownership and deadline data, so it is not part of this mockup.')+`<div class="note"><p>The working parts of this mockup are My fixes, Reviews and Shared guidance.</p></div>`;
+function render(focus){
+ $('persona').innerHTML=Object.entries(P).map(([k,[l]])=>`<option value="${k}"${k===S.persona?' selected':''}>${l}</option>`).join('');
+ $('tabs').innerHTML=P[S.persona][1].map(t=>`<button data-act="tab" data-arg="${t}"${t===S.tab?' aria-current="page"':''}>${t}</button>`).join('');
+ $('view').innerHTML=S.tab==='My fixes'?(S.f?finding(fd(S.f)):queue()):S.tab==='Reviews'?records(true):S.tab==='Shared guidance'?records(false):stub(S.tab);
+ if(focus){$('view').querySelector('h1').focus({preventScroll:true});scrollTo(0,0);}
+}
+function change(msg,fn){prev=JSON.stringify(S);fn();render();$('view').querySelector('h1').focus({preventScroll:true});$('toast').firstElementChild.textContent=msg;$('toast').hidden=false;}
+const blank=()=>({type:'config',due:day(90),what:'',ev:'',share:'firm'});
+const A={
+ tab(t){S.tab=t;S.f=S.form=S.ask=null;render(1);},
+ open(id){S.f=id;S.form=null;render(1);},
+ back(){S.f=S.form=null;render(1);},
+ plan(a){const[id,i]=a.split(':');change('Planned. It stays open until a rescan confirms it.',()=>S.st[id]={s:'plan',t:fd(id).opts[i].t});},
+ na(a){const id=a.split(':')[0];change('Statement accepted. The finding reopens if upstream withdraws it.',()=>S.st[id]={s:'na'});},
+ rescan(id){change('Rescan confirms the fix.',()=>S.st[id]={s:'fixed'});},
+ form(id){const r=mine(id);S.form=r?.s==='returned'?{type:r.type,due:r.due,what:r.what,ev:r.ev,share:r.share}:blank();render();$('type').focus();},
+ cancel(){S.form=null;render();$('view').querySelector('[data-act=form]').focus();},
+ reuse(a){const r=S.recs.find(r=>r.id==a.split(':')[1]);const fill=()=>{S.form={...blank(),type:r.type,what:r.what};};S.form?.what.trim()?change('Your draft was replaced.',fill):(fill(),render());$('ev').focus();},
+ ...Object.fromEntries(Object.keys(ASK).map(act=>[act,id=>{S.ask={act,id};S.note='';render();$('note').focus();}])),
+ keep(){const a=S.ask;S.ask=null;render();$('view').querySelector(`[data-act=${a.act}][data-arg="${a.id}"]`).focus();},
+ undo(){if(prev)S=JSON.parse(prev);prev=null;$('toast').hidden=true;render(1);}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){if(b.dataset.act!=='undo')$('toast').hidden=true;A[b.dataset.act](b.dataset.arg);}});
+$('persona').addEventListener('change',e=>{S.persona=e.target.value;const t=P[S.persona][1];if(S.persona!=='all'||!t.includes(S.tab))S.tab=t[0];S.ask=null;$('toast').hidden=true;render();scrollTo(0,0);});
+$('view').addEventListener('input',e=>{const t=e.target;if(['note','what','ev'].includes(t.id))t.setCustomValidity(t.value&&!t.value.trim()?'Please write something, not only spaces.':'');
+ if(t.id==='note'){S.note=e.target.value;return;}if(S.form&&e.target.id in S.form){S.form[e.target.id]=e.target.value;$('hint').innerHTML=hint(fd(S.f));const m=MIT.includes(S.form.type);$('dueBox').hidden=$('due').disabled=!m;$('send').textContent=m?'Submit for review':'Save remediation';}});
+$('view').addEventListener('submit',e=>{e.preventDefault();
+ if(e.target.id==='dec'){const n=S.note.trim();if(!n)return;const r=S.recs.find(r=>r.id==S.ask.id),a=ASK[S.ask.act];change(a[5](r),()=>{r.s=a[3];r[a[4]]=n;S.ask=null;});return;}
+ const v=S.form;if(!v.what.trim()||!v.ev.trim())return;
+ change(MIT.includes(v.type)?'Submitted. Switch persona to Risk Analyst to review it.':'Recorded. A rescan can now confirm it.',()=>{S.recs.push({...v,note:mine(S.f)?.note,id:Math.max(...S.recs.map(r=>r.id))+1,f:S.f,app:APP,s:'proposed'});S.form=null;});scrollTo(0,0);});
+render();
+}
+</script>
+</body>
+</html>
