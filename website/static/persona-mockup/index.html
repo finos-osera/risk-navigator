@@ -19,7 +19,7 @@ header{background:#00253f;color:#fff;padding-top:18px}
 body::before{content:'';position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:#00b5e2;z-index:1}
 .top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
 .brand{font:800 24px/1.1 Montserrat,system-ui,sans-serif;margin:0 0 4px}
-header small{font-size:14px;color:#b9dcea}
+header small{font-size:14px;color:#b9dcea}header small a{color:#fff}
 label{display:block;font-weight:600;font-size:14px}
 select,input,textarea{display:block;width:100%;font:16px/1.4 Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--muted);border-radius:6px;padding:10px;min-height:44px;margin-top:4px}
 header select{min-width:270px}
@@ -65,7 +65,7 @@ form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-wid
 <body>
 <div id="flag" class="band">Mockup with fictional data. Nothing is saved or sent.</div>
 <header class="band"><div class="in">
-<div class="top"><div><p class="brand">Risk Navigator</p><small>A proposal for discussion, not an agreed design</small></div>
+<div class="top"><div><p class="brand">Risk Navigator</p><small>A proposal for discussion, not an agreed design. <a href="flow.html">See how decisions pass between personas</a></small></div>
 <label>Persona<select id="persona"></select></label></div>
 <nav id="tabs" aria-label="Views"></nav></div></header>
 <main class="band"><div class="in" id="view"></div></main>
